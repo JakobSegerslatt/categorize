@@ -1,27 +1,42 @@
-/**
- * This is not a production server yet!
- * This is only a minimal backend to get started.
- */
+import { loadConfig } from './config';
+import { logger } from './logger';
+import { createApp } from './app';
+import { connectDatabase, disconnectDatabase } from './prisma';
 
-import express from 'express';
-import * as path from 'path';
+async function bootstrap(): Promise<void> {
+  const config = loadConfig();
+  await connectDatabase();
 
-const app = express();
+  const app = createApp(config);
+  const server = app.listen(config.PORT, () => {
+    logger.info('Backend listening', {
+      port: config.PORT,
+      api: '/api',
+      health: '/health',
+    });
+  });
 
-app.use('/assets', express.static(path.join(__dirname, 'assets')));
+  const shutdown = async (): Promise<void> => {
+    logger.info('Shutdown signal received');
+    server.close(async () => {
+      await disconnectDatabase();
+      process.exit(0);
+    });
+  };
 
-app.get('/api', (req, res) => {
-  res.send({ message: 'Welcome to backend!' });
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+
+  server.on('error', (error) => {
+    logger.error('Server runtime error', {
+      error: error instanceof Error ? error.message : 'Unknown error',
+    });
+  });
+}
+
+bootstrap().catch((error: unknown) => {
+  logger.error('Failed to bootstrap backend', {
+    error: error instanceof Error ? error.message : 'Unknown error',
+  });
+  process.exit(1);
 });
-
-app.get('/health', (req, res) => {
-  res.status(200).send({ status: 'ok' });
-});
-
-const port = process.env.PORT || 3333;
-const server = app.listen(port, () => {
-  console.log(
-    `Listening at http://localhost:${port} (api: /api, health: /health)`,
-  );
-});
-server.on('error', console.error);
