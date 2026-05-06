@@ -1,0 +1,7 @@
+<main class="app-shell">
+  <h1>Authenticated App Shell</h1>
+  <p>Signed in as: <strong>{{ authService.user()?.email }}</strong></p>
+  <p>Protected features (upload/dashboard) will be mounted here next.</p>
+
+  <button type="button" (click)="logout()">Logout</button>
+</main>

@@ -1,8 +1,15 @@
 import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
 
 import { logger } from './logger';
 
-export const prisma = new PrismaClient();
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
+
+const adapter = new PrismaPg(pool);
+export const prisma = new PrismaClient({ adapter });
 
 export async function connectDatabase(): Promise<void> {
   await prisma.$connect();
@@ -11,6 +18,7 @@ export async function connectDatabase(): Promise<void> {
 
 export async function disconnectDatabase(): Promise<void> {
   await prisma.$disconnect();
+  await pool.end();
   logger.info('Database disconnected');
 }
 

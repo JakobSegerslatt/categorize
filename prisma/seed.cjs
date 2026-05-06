@@ -45,6 +45,17 @@ async function upsertCategory({ key, displayNameSv, parentCategoryId = null }) {
 }
 
 async function main() {
+  await prisma.user.upsert({
+    where: { email: 'demo@categorize.local' },
+    update: {
+      authProviderId: 'demo-user',
+    },
+    create: {
+      email: 'demo@categorize.local',
+      authProviderId: 'demo-user',
+    },
+  });
+
   const parentMap = new Map();
 
   for (const category of topLevelCategories) {

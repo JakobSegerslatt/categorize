@@ -1,0 +1,24 @@
+<main class="app-shell">
+  <h1>Expense Categorization</h1>
+  <p>Sign in to access upload and dashboard flows.</p>
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <label>
+      Email
+      <input type="email" formControlName="email" />
+    </label>
+
+    <label>
+      Password
+      <input type="password" formControlName="password" />
+    </label>
+
+    <button type="submit" [disabled]="isLoading() || form.invalid">
+      {{ isLoading() ? 'Signing in...' : 'Sign in' }}
+    </button>
+  </form>
+
+  @if (errorMessage()) {
+    <p>{{ errorMessage() }}</p>
+  }
+</main>

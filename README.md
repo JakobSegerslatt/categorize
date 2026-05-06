@@ -43,6 +43,21 @@ npm run db:generate
 npm run db:seed
 ```
 
+## Authentication (Step 6 MVP)
+
+Current auth uses a demo login endpoint and signed JWTs for protected API routes.
+
+Demo credentials (override via `.env`):
+
+- `AUTH_DEMO_EMAIL=demo@categorize.local`
+- `AUTH_DEMO_PASSWORD=demo123`
+
+API endpoints:
+
+- `POST /api/auth/login` (returns `accessToken` + user profile)
+- `GET /api/auth/me` (requires `Authorization: Bearer <token>`)
+- `GET /api/protected` (requires token)
+
 ## Run apps
 
 ```bash
