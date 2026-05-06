@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: categorize-postgres
+    restart: unless-stopped
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_DB: categorize
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - categorize_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  categorize_postgres_data:

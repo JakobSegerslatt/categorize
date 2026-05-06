@@ -9,10 +9,17 @@
     "start:api": "nx serve backend",
     "build": "nx run-many -t build --projects=client,backend",
     "lint": "nx run client:lint && nx run backend:eslint:lint",
-    "test": "nx run-many -t test --projects=client,backend"
+    "test": "nx run-many -t test --projects=client,backend",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:seed": "prisma db seed"
   },
   "author": "",
   "license": "ISC",
+  "prisma": {
+    "seed": "node prisma/seed.cjs"
+  },
   "devDependencies": {
     "@angular-devkit/core": "~21.2.0",
     "@angular-devkit/schematics": "~21.2.0",
@@ -41,6 +48,7 @@
     "@types/node": "20.19.9",
     "@typescript-eslint/utils": "^8.40.0",
     "angular-eslint": "^21.2.0",
+    "dotenv": "^17.4.2",
     "eslint": "^9.8.0",
     "eslint-config-prettier": "^10.0.0",
     "jest": "^30.0.2",
@@ -49,6 +57,7 @@
     "jest-preset-angular": "~16.0.0",
     "jest-util": "^30.0.2",
     "prettier": "~3.6.2",
+    "prisma": "^7.8.0",
     "react-refresh": "^0.10.0",
     "ts-jest": "^29.4.0",
     "ts-node": "10.9.1",
@@ -65,8 +74,11 @@
     "@angular/platform-browser": "~21.2.0",
     "@angular/platform-browser-dynamic": "~21.2.0",
     "@angular/router": "~21.2.0",
+    "@prisma/adapter-pg": "^7.8.0",
+    "@prisma/client": "^7.8.0",
     "axios": "^1.6.0",
     "express": "^4.21.2",
+    "pg": "^8.20.0",
     "rxjs": "~7.8.0",
     "zod": "^4.4.3"
   }

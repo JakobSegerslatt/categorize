@@ -1,4 +1,6 @@
 .nx
+.angular
 node_modules
 .vscode
 dist
+.env

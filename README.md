@@ -16,6 +16,33 @@ This repository is an Nx workspace with:
 npm install
 ```
 
+## Local PostgreSQL + Prisma
+
+1. Copy env file:
+
+```bash
+cp .env.example .env
+```
+
+2. Start PostgreSQL:
+
+```bash
+docker compose up -d
+```
+
+3. Apply migrations + generate client:
+
+```bash
+npm run db:migrate
+npm run db:generate
+```
+
+4. Seed Swedish category taxonomy:
+
+```bash
+npm run db:seed
+```
+
 ## Run apps
 
 ```bash
