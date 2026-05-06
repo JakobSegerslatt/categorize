@@ -1,0 +1,10 @@
+{
+  "/api-express": {
+    "target": "http://localhost:3333",
+    "secure": false
+  },
+  "/api-express-api": {
+    "target": "http://localhost:3000",
+    "secure": false
+  }
+}
