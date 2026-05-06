@@ -1,0 +1,12 @@
+{
+  "name": "domain-receipt",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/domain/receipt/src",
+  "projectType": "library",
+  "tags": [
+    "type:domain",
+    "scope:shared"
+  ],
+  "// targets": "to see all targets run: nx show project domain-receipt --web",
+  "targets": {}
+}

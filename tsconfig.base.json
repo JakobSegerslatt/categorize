@@ -10,10 +10,71 @@
     "importHelpers": true,
     "target": "es2015",
     "module": "esnext",
-    "lib": ["es2020", "dom"],
+    "lib": [
+      "es2020",
+      "dom"
+    ],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
-    "paths": {}
+    "paths": {
+      "web-feature-auth": [
+        "./libs/web/feature-auth/src/index.ts"
+      ],
+      "web-feature-upload-receipt": [
+        "./libs/web/feature-upload-receipt/src/index.ts"
+      ],
+      "web-feature-dashboard": [
+        "./libs/web/feature-dashboard/src/index.ts"
+      ],
+      "web-ui": [
+        "./libs/web/ui/src/index.ts"
+      ],
+      "web-data-access": [
+        "./libs/web/data-access/src/index.ts"
+      ],
+      "api-feature-auth": [
+        "./libs/api/feature-auth/src/index.ts"
+      ],
+      "api-feature-receipts": [
+        "./libs/api/feature-receipts/src/index.ts"
+      ],
+      "api-feature-expenses": [
+        "./libs/api/feature-expenses/src/index.ts"
+      ],
+      "api-feature-dashboard": [
+        "./libs/api/feature-dashboard/src/index.ts"
+      ],
+      "api-data-access": [
+        "./libs/api/data-access/src/index.ts"
+      ],
+      "domain-receipt": [
+        "./libs/domain/receipt/src/index.ts"
+      ],
+      "domain-expense": [
+        "./libs/domain/expense/src/index.ts"
+      ],
+      "domain-categorization": [
+        "./libs/domain/categorization/src/index.ts"
+      ],
+      "domain-user": [
+        "./libs/domain/user/src/index.ts"
+      ],
+      "shared-util": [
+        "./libs/shared/util/src/index.ts"
+      ],
+      "shared-types": [
+        "./libs/shared/types/src/index.ts"
+      ],
+      "shared-i18n": [
+        "./libs/shared/i18n/src/index.ts"
+      ],
+      "shared-config": [
+        "./libs/shared/config/src/index.ts"
+      ]
+    }
   },
-  "exclude": ["node_modules", "tmp"]
+  "exclude": [
+    "node_modules",
+    "tmp"
+  ]
 }

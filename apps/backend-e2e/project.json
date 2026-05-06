@@ -2,6 +2,7 @@
   "name": "backend-e2e",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
+  "tags": ["type:app", "scope:api"],
   "implicitDependencies": ["backend"],
   "targets": {
     "e2e": {
