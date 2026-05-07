@@ -85,6 +85,30 @@ export const ReceiptIngestionPayloadSchema = z.object({
 });
 export type ReceiptIngestionPayloadDto = z.infer<typeof ReceiptIngestionPayloadSchema>;
 
+export const LlmReceiptSummarySchema = z.object({
+  merchant_name: z.string().min(1),
+  purchase_date: z.string().date(),
+  currency: SupportedCurrencySchema,
+  total_amount: z.number().nonnegative(),
+  location: z.string().min(1).optional(),
+});
+export type LlmReceiptSummaryDto = z.infer<typeof LlmReceiptSummarySchema>;
+
+export const LlmItemSchema = z.object({
+  name: z.string().min(1),
+  quantity: z.number().positive(),
+  unit_price: z.number().nonnegative(),
+  total_price: z.number().nonnegative(),
+  categories: z.array(CategorizationSchema).min(1),
+});
+export type LlmItemDto = z.infer<typeof LlmItemSchema>;
+
+export const LlmCategorizationResponseSchema = z.object({
+  receipt: LlmReceiptSummarySchema,
+  items: z.array(LlmItemSchema),
+});
+export type LlmCategorizationResponseDto = z.infer<typeof LlmCategorizationResponseSchema>;
+
 export function parseReceipt(input: unknown): ReceiptDto {
   return ReceiptSchema.parse(input);
 }
@@ -99,4 +123,8 @@ export function parseDashboardQuery(input: unknown): DashboardQueryDto {
 
 export function parseReceiptIngestionPayload(input: unknown): ReceiptIngestionPayloadDto {
   return ReceiptIngestionPayloadSchema.parse(input);
+}
+
+export function parseLlmCategorizationResponse(input: unknown): LlmCategorizationResponseDto {
+  return LlmCategorizationResponseSchema.parse(input);
 }

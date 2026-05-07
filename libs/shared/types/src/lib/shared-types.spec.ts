@@ -1,4 +1,5 @@
 import {
+  parseLlmCategorizationResponse,
   parseDashboardQuery,
   parseReceipt,
   parseReceiptIngestionPayload,
@@ -64,5 +65,28 @@ describe('shared-types schemas', () => {
         totalAmount: 149,
       })
     ).toThrow();
+  });
+
+  it('parses valid LLM categorization response and rejects malformed payload', () => {
+    const parsed = parseLlmCategorizationResponse({
+      receipt: {
+        merchant_name: 'ICA Supermarket',
+        purchase_date: '2026-05-06',
+        currency: 'SEK',
+        total_amount: 123.4,
+      },
+      items: [
+        {
+          name: 'Mjolk',
+          quantity: 1,
+          unit_price: 18.9,
+          total_price: 18.9,
+          categories: [{ key: 'food', confidence: 0.98 }],
+        },
+      ],
+    });
+
+    expect(parsed.receipt.currency).toBe('SEK');
+    expect(() => parseLlmCategorizationResponse({ receipt: {}, items: 'invalid' })).toThrow();
   });
 });

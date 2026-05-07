@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { signAccessToken } from './auth';
 import { AuthenticatedRequest, requireAuth } from './auth-middleware';
+import { OpenRouterCategorizationAdapter } from './categorization';
 import { AppConfig } from './config';
 import { errorHandler, notFoundHandler } from './errors';
 import { isDatabaseHealthy, prisma } from './prisma';
@@ -25,6 +26,7 @@ const UpdateReceiptOcrSchema = z.object({
 
 export function createApp(config: AppConfig): express.Express {
   const app = express();
+  const categorizationAdapter = new OpenRouterCategorizationAdapter(config);
 
   app.use(express.json());
   app.use('/assets', express.static(path.join(__dirname, 'assets')));
@@ -182,6 +184,74 @@ export function createApp(config: AppConfig): express.Express {
       });
 
       res.status(200).json({ receipt: updatedReceipt });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post('/api/receipts/:receiptId/categorize', requireAuth(config), async (req, res, next) => {
+    try {
+      const authUser = (req as AuthenticatedRequest).user;
+      if (!authUser?.email) {
+        res.status(401).json({ message: 'Unauthorized' });
+        return;
+      }
+
+      const dbUser = await prisma.user.findUnique({
+        where: { email: authUser.email },
+        select: { id: true },
+      });
+      if (!dbUser) {
+        res.status(401).json({ message: 'Unknown user' });
+        return;
+      }
+
+      const receipt = await prisma.receipt.findFirst({
+        where: {
+          id: req.params.receiptId,
+          userId: dbUser.id,
+        },
+        select: {
+          id: true,
+          rawOcrText: true,
+        },
+      });
+      if (!receipt) {
+        res.status(404).json({ message: 'Receipt not found' });
+        return;
+      }
+
+      if (!receipt.rawOcrText?.trim()) {
+        res.status(400).json({ message: 'Receipt OCR text is required before categorization' });
+        return;
+      }
+
+      await prisma.receipt.update({
+        where: { id: receipt.id },
+        data: { status: 'categorization_processing' },
+      });
+
+      try {
+        const categorization = await categorizationAdapter.categorizeFromOcrText(receipt.rawOcrText);
+        await prisma.receipt.update({
+          where: { id: receipt.id },
+          data: { status: 'categorized' },
+        });
+
+        res.status(200).json({
+          receipt: {
+            id: receipt.id,
+            status: 'categorized',
+          },
+          categorization,
+        });
+      } catch (error) {
+        await prisma.receipt.update({
+          where: { id: receipt.id },
+          data: { status: 'categorization_failed' },
+        });
+        throw error;
+      }
     } catch (error) {
       next(error);
     }

@@ -9,6 +9,8 @@ const EnvSchema = z.object({
   AUTH_TOKEN_AUDIENCE: z.string().default('categorize-client'),
   AUTH_DEMO_EMAIL: z.string().email().default('demo@categorize.local'),
   AUTH_DEMO_PASSWORD: z.string().min(6).default('demo123'),
+  OPENROUTER_API_KEY: z.string().min(1).optional(),
+  OPENROUTER_MODEL: z.string().default('openai/gpt-4.1-mini'),
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;

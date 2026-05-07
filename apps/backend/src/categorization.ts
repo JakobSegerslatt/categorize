@@ -1,0 +1,122 @@
+import axios from 'axios';
+import { z } from 'zod';
+import {
+  LlmCategorizationResponseDto,
+  parseLlmCategorizationResponse,
+} from 'shared-types';
+
+import { AppConfig } from './config';
+import { logger } from './logger';
+import { receiptCategorizationJsonSchema } from './openrouter-receipt-schema';
+
+const OpenRouterCompletionSchema = z.object({
+  choices: z
+    .array(
+      z.object({
+        message: z.object({
+          content: z.unknown(),
+        }),
+      })
+    )
+    .min(1),
+});
+
+/** OpenRouter structured outputs: schema is enforced via API, not prose in the prompt. */
+const structuredResponseFormat = {
+  type: 'json_schema' as const,
+  json_schema: {
+    name: 'receipt_categorization',
+    strict: true,
+    schema: receiptCategorizationJsonSchema,
+  },
+};
+
+export interface CategorizationAdapter {
+  categorizeFromOcrText(rawOcrText: string): Promise<LlmCategorizationResponseDto>;
+}
+
+function buildUserMessage(rawOcrText: string): string {
+  return [
+    'Infer merchant, purchase date (YYYY-MM-DD), totals in SEK, and line items from this Swedish receipt OCR.',
+    'Use taxonomy category keys aligned with seeded categories where possible.',
+    '',
+    rawOcrText.trim(),
+  ].join('\n');
+}
+
+function normalizeMessageContent(content: unknown): unknown {
+  if (typeof content !== 'string') {
+    return content;
+  }
+  const trimmed = content.trim();
+  const codeFenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const candidate = codeFenceMatch ? codeFenceMatch[1] : trimmed;
+  return JSON.parse(candidate);
+}
+
+export class OpenRouterCategorizationAdapter implements CategorizationAdapter {
+  constructor(private readonly config: AppConfig) {}
+
+  async categorizeFromOcrText(rawOcrText: string): Promise<LlmCategorizationResponseDto> {
+    if (!this.config.OPENROUTER_API_KEY) {
+      throw new Error('OPENROUTER_API_KEY is not configured');
+    }
+
+    const payloads = [
+      {
+        model: this.config.OPENROUTER_MODEL,
+        temperature: 0.2,
+      },
+      {
+        model: this.config.OPENROUTER_MODEL,
+        temperature: 0,
+      },
+    ];
+
+    let lastError: unknown = null;
+
+    for (let attempt = 0; attempt < payloads.length; attempt += 1) {
+      try {
+        const response = await axios.post(
+          'https://openrouter.ai/api/v1/chat/completions',
+          {
+            ...payloads[attempt],
+            messages: [
+              {
+                role: 'system',
+                content:
+                  'You categorize Swedish receipt OCR into structured expense data. Infer missing fields reasonably from context.',
+              },
+              { role: 'user', content: buildUserMessage(rawOcrText) },
+            ],
+            response_format: structuredResponseFormat,
+          },
+          {
+            headers: {
+              Authorization: `Bearer ${this.config.OPENROUTER_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            timeout: 30_000,
+          }
+        );
+
+        const parsedCompletion = OpenRouterCompletionSchema.parse(response.data);
+        const rawContent = parsedCompletion.choices[0].message.content;
+        const json = normalizeMessageContent(rawContent);
+        return parseLlmCategorizationResponse(json);
+      } catch (error) {
+        lastError = error;
+        logger.warn('OpenRouter categorization attempt failed', {
+          attempt: attempt + 1,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
+      }
+    }
+
+    throw new Error(
+      `OpenRouter categorization failed after retries: ${
+        lastError instanceof Error ? lastError.message : 'Unknown error'
+      }`
+    );
+  }
+}
