@@ -1,6 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import * as path from 'path';
+import { z } from 'zod';
 
 import { signAccessToken } from './auth';
 import { AuthenticatedRequest, requireAuth } from './auth-middleware';
@@ -13,6 +14,13 @@ const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_UPLOAD_SIZE_BYTES },
+});
+const OcrStatusSchema = z.enum(['ocr_processing_client', 'ocr_done', 'ocr_failed']);
+const UpdateReceiptOcrSchema = z.object({
+  status: OcrStatusSchema,
+  rawOcrText: z.string().min(1).optional(),
+  ocrConfidence: z.number().min(0).max(100).optional(),
+  ocrMetadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 export function createApp(config: AppConfig): express.Express {
@@ -105,6 +113,75 @@ export function createApp(config: AppConfig): express.Express {
       });
 
       res.status(201).json({ receipt });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.patch('/api/receipts/:receiptId/ocr', requireAuth(config), async (req, res, next) => {
+    try {
+      const authUser = (req as AuthenticatedRequest).user;
+      if (!authUser?.email) {
+        res.status(401).json({ message: 'Unauthorized' });
+        return;
+      }
+
+      const parsedBody = UpdateReceiptOcrSchema.safeParse(req.body);
+      if (!parsedBody.success) {
+        res.status(400).json({ message: 'Invalid OCR update payload' });
+        return;
+      }
+
+      const dbUser = await prisma.user.findUnique({
+        where: { email: authUser.email },
+        select: { id: true },
+      });
+      if (!dbUser) {
+        res.status(401).json({ message: 'Unknown user' });
+        return;
+      }
+
+      const receipt = await prisma.receipt.findFirst({
+        where: {
+          id: req.params.receiptId,
+          userId: dbUser.id,
+        },
+        select: { id: true },
+      });
+
+      if (!receipt) {
+        res.status(404).json({ message: 'Receipt not found' });
+        return;
+      }
+
+      const payload = parsedBody.data;
+      if (payload.status === 'ocr_done' && !payload.rawOcrText) {
+        res.status(400).json({ message: 'rawOcrText is required when status is ocr_done' });
+        return;
+      }
+
+      const metadataJson = payload.ocrMetadata ? JSON.stringify(payload.ocrMetadata) : null;
+      await prisma.$executeRaw`
+        UPDATE "receipts"
+        SET
+          "status" = ${payload.status},
+          "rawOcrText" = ${payload.rawOcrText ?? null},
+          "ocrConfidence" = ${payload.ocrConfidence ?? null},
+          "ocrMetadata" = ${metadataJson}::jsonb
+        WHERE "id" = ${receipt.id}
+      `;
+
+      const updatedReceipt = await prisma.receipt.findUnique({
+        where: { id: receipt.id },
+        select: {
+          id: true,
+          status: true,
+          rawOcrText: true,
+          updatedAt: true,
+        },
+      });
+
+      res.status(200).json({ receipt: updatedReceipt });
     } catch (error) {
       next(error);
     }

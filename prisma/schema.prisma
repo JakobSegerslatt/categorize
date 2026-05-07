@@ -27,6 +27,8 @@ model Receipt {
   totalAmount      Decimal?             @db.Decimal(12, 2)
   currency         String               @default("SEK")
   rawOcrText       String?
+  ocrConfidence    Decimal?             @db.Decimal(5, 2)
+  ocrMetadata      Json?
   status           String               @default("uploaded")
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt

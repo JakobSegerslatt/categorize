@@ -13,6 +13,13 @@
     />
   </label>
 
+  @if (isUploading || uploadStage) {
+    <div class="ocr-progress" aria-live="polite">
+      <p class="upload-message">{{ uploadStage }}</p>
+      <progress max="100" [value]="ocrProgress"></progress>
+    </div>
+  }
+
   @if (uploadSuccess) {
     <p class="upload-message upload-message--success">{{ uploadSuccess }}</p>
   }

@@ -62,3 +62,12 @@ button[disabled] {
 .upload-message--error {
   color: #b91c1c;
 }
+
+.ocr-progress {
+  margin-top: 0.75rem;
+}
+
+progress {
+  width: 100%;
+  height: 0.8rem;
+}
