@@ -1,7 +1,25 @@
 <main class="app-shell">
   <h1>Authenticated App Shell</h1>
   <p>Signed in as: <strong>{{ authService.user()?.email }}</strong></p>
-  <p>Protected features (upload/dashboard) will be mounted here next.</p>
+  <p>Upload a receipt image to create a receipt record.</p>
+
+  <label>
+    <span>Receipt image (JPEG, PNG, WEBP, max 10MB)</span>
+    <input
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      (change)="onUploadSelected($event)"
+      [disabled]="isUploading"
+    />
+  </label>
+
+  @if (uploadSuccess) {
+    <p class="upload-message upload-message--success">{{ uploadSuccess }}</p>
+  }
+
+  @if (uploadError) {
+    <p class="upload-message upload-message--error">{{ uploadError }}</p>
+  }
 
   <button type="button" (click)="logout()">Logout</button>
 </main>

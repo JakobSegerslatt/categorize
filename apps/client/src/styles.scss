@@ -49,3 +49,16 @@ button[disabled] {
   cursor: not-allowed;
   opacity: 0.65;
 }
+
+.upload-message {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+}
+
+.upload-message--success {
+  color: #166534;
+}
+
+.upload-message--error {
+  color: #b91c1c;
+}
