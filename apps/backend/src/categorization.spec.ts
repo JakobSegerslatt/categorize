@@ -1,7 +1,10 @@
 import axios from 'axios';
 
 import { AppConfig } from './config';
-import { CategorizationOutputError, OpenRouterCategorizationAdapter } from './categorization';
+import {
+  CategorizationOutputError,
+  OpenRouterCategorizationAdapter,
+} from './categorization';
 
 jest.mock('axios');
 
@@ -10,14 +13,15 @@ const mockedAxios = axios as jest.Mocked<typeof axios>;
 const baseConfig: AppConfig = {
   NODE_ENV: 'test',
   PORT: 3333,
-  DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/categorize?schema=public',
+  DATABASE_URL:
+    'postgresql://postgres:postgres@localhost:5432/categorize?schema=public',
   AUTH_JWT_SECRET: 'dev-only-change-this-secret',
   AUTH_TOKEN_ISSUER: 'categorize-api',
   AUTH_TOKEN_AUDIENCE: 'categorize-client',
   AUTH_DEMO_EMAIL: 'demo@categorize.local',
   AUTH_DEMO_PASSWORD: 'demo123',
   OPENROUTER_API_KEY: 'test-key',
-  OPENROUTER_MODEL: 'openai/gpt-4.1-mini',
+  OPENROUTER_MODEL: '~openai/gpt-mini-latest',
 };
 
 describe('OpenRouterCategorizationAdapter', () => {
@@ -74,14 +78,19 @@ describe('OpenRouterCategorizationAdapter', () => {
         choices: [
           {
             message: {
-              content: JSON.stringify({ receipt: { merchant_name: 'ICA' }, items: [] }),
+              content: JSON.stringify({
+                receipt: { merchant_name: 'ICA' },
+                items: [],
+              }),
             },
           },
         ],
       },
     });
 
-    await expect(adapter.categorizeFromOcrText('bad payload')).rejects.toThrow(CategorizationOutputError);
+    await expect(adapter.categorizeFromOcrText('bad payload')).rejects.toThrow(
+      CategorizationOutputError,
+    );
     expect(mockedAxios.post).toHaveBeenCalledTimes(2);
   });
 });

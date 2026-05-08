@@ -49,6 +49,33 @@ export class CategorizationUnavailableError extends Error {
   }
 }
 
+function toOpenRouterErrorMeta(error: unknown): Record<string, unknown> {
+  if (axios.isAxiosError(error)) {
+    return {
+      type: 'axios_error',
+      message: error.message,
+      code: error.code,
+      status: error.response?.status,
+      statusText: error.response?.statusText,
+      responseData: error.response?.data,
+    };
+  }
+
+  if (error instanceof Error) {
+    return {
+      type: 'error',
+      name: error.name,
+      message: error.message,
+      stack: error.stack,
+    };
+  }
+
+  return {
+    type: 'unknown',
+    value: error,
+  };
+}
+
 function buildUserMessage(rawOcrText: string): string {
   return [
     'Infer merchant, purchase date (YYYY-MM-DD), totals in SEK, and line items from this Swedish receipt OCR.',
@@ -140,7 +167,7 @@ export class OpenRouterCategorizationAdapter implements CategorizationAdapter {
         }
         logger.warn('OpenRouter categorization attempt failed', {
           attempt: attempt + 1,
-          error: error instanceof Error ? error.message : 'Unknown error',
+          error: toOpenRouterErrorMeta(error),
         });
       }
     }

@@ -36,6 +36,7 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
   protected ocrProgress = 0;
   protected isCameraOpen = false;
   protected isStartingCamera = false;
+  protected canRetryCategorization = false;
 
   private readonly allowedMimeTypes = new Set([
     'image/jpeg',
@@ -48,6 +49,7 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
   private cameraStartRequestId = 0;
   private cameraPreviewChangesSub?: Subscription;
   private cdr = inject(ChangeDetectorRef);
+  private retryReceiptId: string | null = null;
 
   ngAfterViewInit(): void {
     this.cameraPreviewChangesSub = this.cameraPreviews.changes.subscribe(() => {
@@ -161,6 +163,26 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
     await this.processReceiptFile(file);
   }
 
+  protected async retryCategorization(): Promise<void> {
+    if (!this.retryReceiptId || this.isUploading) {
+      return;
+    }
+
+    this.uploadError = '';
+    this.uploadSuccess = '';
+    this.showFanfare = false;
+    this.isUploading = true;
+    this.uploadStage = 'Försöker kategorisering igen...';
+    this.syncView();
+
+    try {
+      await this.runCategorization(this.retryReceiptId);
+    } finally {
+      this.isUploading = false;
+      this.syncView();
+    }
+  }
+
   private async processReceiptFile(file: File): Promise<void> {
     if (!this.allowedMimeTypes.has(file.type)) {
       this.uploadError = 'Fel filtyp. Välj en JPEG-, PNG- eller WEBP-bild.';
@@ -177,6 +199,8 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
     this.uploadError = '';
     this.uploadSuccess = '';
     this.showFanfare = false;
+    this.canRetryCategorization = false;
+    this.retryReceiptId = null;
     this.isUploading = true;
     this.uploadStage = 'Laddar upp bild...';
     this.ocrProgress = 0;
@@ -185,6 +209,7 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
     const formData = new FormData();
     formData.append('receipt', file);
     let receiptId: string | null = null;
+    let ocrCompleted = false;
 
     try {
       const uploadResponse = await firstValueFrom(
@@ -221,33 +246,22 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
           },
         ),
       );
+      ocrCompleted = true;
 
-      this.uploadStage = 'Kategoriserar och sparar utgiftsposter...';
-      this.syncView();
-      const categorizedResponse = await firstValueFrom(
-        this.http.post<{ receipt: { id: string; status: string } }>(
-          `/api/receipts/${receiptId}/categorize`,
-          {},
-        ),
-      );
-
-      this.uploadSuccess = `Kvitto ${categorizedResponse.receipt.id} är sparat. Omdirigerar till dashboard...`;
-      this.uploadStage = 'Inläsning klar.';
-      this.ocrProgress = 100;
-      this.showFanfare = true;
-      this.syncView();
-
-      await this.delay(1200);
-      await this.router.navigate(['/dashboard'], {
-        queryParams: { receiptId: categorizedResponse.receipt.id },
-      });
+      await this.runCategorization(receiptId);
     } catch (error) {
       const err = error as { error?: { message?: string } };
-      this.uploadError = err.error?.message ?? 'Uppladdning misslyckades.';
-      this.uploadStage = 'OCR misslyckades.';
-      this.showFanfare = false;
-      this.syncView();
+      const isCategorizationFailure = ocrCompleted && this.canRetryCategorization;
+      if (!isCategorizationFailure) {
+        this.uploadError = err.error?.message ?? 'Uppladdning misslyckades.';
+        this.uploadStage = 'OCR misslyckades.';
+        this.showFanfare = false;
+        this.syncView();
+      }
       if (receiptId) {
+        if (isCategorizationFailure) {
+          return;
+        }
         try {
           await firstValueFrom(
             this.http.patch(`/api/receipts/${receiptId}/ocr`, {
@@ -264,6 +278,41 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
     } finally {
       this.isUploading = false;
       this.syncView();
+    }
+  }
+
+  private async runCategorization(receiptId: string): Promise<void> {
+    this.uploadStage = 'Kategoriserar och sparar utgiftsposter...';
+    this.syncView();
+    try {
+      const categorizedResponse = await firstValueFrom(
+        this.http.post<{ receipt: { id: string; status: string } }>(
+          `/api/receipts/${receiptId}/categorize`,
+          {},
+        ),
+      );
+
+      this.canRetryCategorization = false;
+      this.retryReceiptId = null;
+      this.uploadSuccess = `Kvitto ${categorizedResponse.receipt.id} är sparat. Omdirigerar till dashboard...`;
+      this.uploadStage = 'Inläsning klar.';
+      this.ocrProgress = 100;
+      this.showFanfare = true;
+      this.syncView();
+
+      await this.delay(1200);
+      await this.router.navigate(['/dashboard'], {
+        queryParams: { receiptId: categorizedResponse.receipt.id },
+      });
+    } catch (error) {
+      const err = error as { error?: { message?: string } };
+      this.uploadError = err.error?.message ?? 'Kategorisering misslyckades.';
+      this.uploadStage = 'Kategorisering misslyckades.';
+      this.showFanfare = false;
+      this.canRetryCategorization = true;
+      this.retryReceiptId = receiptId;
+      this.syncView();
+      throw error;
     }
   }
 

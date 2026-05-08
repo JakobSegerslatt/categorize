@@ -47,4 +47,9 @@
 
 @if (uploadError) {
   <p class="upload-message upload-message--error">{{ uploadError }}</p>
+  @if (canRetryCategorization) {
+    <button type="button" (click)="retryCategorization()" [disabled]="isUploading">
+      Försök igen
+    </button>
+  }
 }
