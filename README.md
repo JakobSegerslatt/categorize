@@ -72,6 +72,7 @@ Express app runs on `http://localhost:3333`.
 
 - API placeholder: `GET /api`
 - Health check: `GET /health`
+- Dashboard data: `GET /api/dashboard` (requires bearer auth)
 
 Example:
 
@@ -86,3 +87,34 @@ npm run lint
 npm run build
 npm run test
 ```
+
+## Production environment notes
+
+Set these environment variables in production:
+
+- `DATABASE_URL`
+- `AUTH_JWT_SECRET` (long random secret)
+- `AUTH_TOKEN_ISSUER`
+- `AUTH_TOKEN_AUDIENCE`
+- `AUTH_DEMO_EMAIL`
+- `AUTH_DEMO_PASSWORD`
+- `OPENROUTER_API_KEY`
+- `OPENROUTER_MODEL` (must support structured outputs)
+
+Deployment checklist:
+
+1. Build and deploy backend + frontend artifacts.
+2. Run `npm run db:migrate:deploy` in the target environment.
+3. Run `npm run db:seed` for category taxonomy + demo user (if needed).
+4. Verify `/health` and a protected API call (for example `/api/dashboard` with a valid token).
+5. Verify ingestion logs for stages: upload, ocr, categorization, validation, persist.
+
+## Backlog notes
+
+- Manual review flow:
+  - Add a UI/API path to let users edit OCR/categorization when confidence is low.
+  - Introduce a status such as `manual_review_required` for uncertain receipts.
+- OCR backend migration triggers:
+  - p95 client OCR latency above UX threshold.
+  - frequent client memory/performance issues on large images.
+  - need centralized retries/queueing and deterministic OCR output.

@@ -74,6 +74,10 @@ export class OpenRouterCategorizationAdapter implements CategorizationAdapter {
     ];
 
     let lastError: unknown = null;
+    logger.info('Categorization request started', {
+      provider: 'openrouter',
+      model: this.config.OPENROUTER_MODEL,
+    });
 
     for (let attempt = 0; attempt < payloads.length; attempt += 1) {
       try {
@@ -103,7 +107,13 @@ export class OpenRouterCategorizationAdapter implements CategorizationAdapter {
         const parsedCompletion = OpenRouterCompletionSchema.parse(response.data);
         const rawContent = parsedCompletion.choices[0].message.content;
         const json = normalizeMessageContent(rawContent);
-        return parseLlmCategorizationResponse(json);
+        const parsed = parseLlmCategorizationResponse(json);
+        logger.info('Categorization request completed', {
+          provider: 'openrouter',
+          model: this.config.OPENROUTER_MODEL,
+          items: parsed.items.length,
+        });
+        return parsed;
       } catch (error) {
         lastError = error;
         logger.warn('OpenRouter categorization attempt failed', {

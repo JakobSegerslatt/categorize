@@ -9,6 +9,7 @@ import { OpenRouterCategorizationAdapter } from './categorization';
 import { AppConfig } from './config';
 import { buildDashboardResponse, parseDashboardRequestQuery } from './dashboard-data';
 import { errorHandler, notFoundHandler } from './errors';
+import { logger } from './logger';
 import { persistCategorizedReceipt, TotalMismatchError } from './persist-categorization';
 import { isDatabaseHealthy, prisma } from './prisma';
 
@@ -115,6 +116,12 @@ export function createApp(config: AppConfig): express.Express {
           createdAt: true,
         },
       });
+      logger.info('Ingestion stage completed', {
+        stage: 'upload',
+        receiptId: receipt.id,
+        userId: dbUser.id,
+        status: receipt.status,
+      });
 
       res.status(201).json({ receipt });
     } catch (error) {
@@ -184,6 +191,12 @@ export function createApp(config: AppConfig): express.Express {
           updatedAt: true,
         },
       });
+      logger.info('Ingestion stage completed', {
+        stage: 'ocr',
+        receiptId: receipt.id,
+        userId: dbUser.id,
+        status: payload.status,
+      });
 
       res.status(200).json({ receipt: updatedReceipt });
     } catch (error) {
@@ -232,13 +245,29 @@ export function createApp(config: AppConfig): express.Express {
         where: { id: receipt.id },
         data: { status: 'categorization_processing' },
       });
+      logger.info('Ingestion stage started', {
+        stage: 'categorization',
+        receiptId: receipt.id,
+        userId: dbUser.id,
+      });
 
       try {
         const categorization = await categorizationAdapter.categorizeFromOcrText(receipt.rawOcrText);
+        logger.info('Ingestion stage completed', {
+          stage: 'validation',
+          receiptId: receipt.id,
+          userId: dbUser.id,
+          items: categorization.items.length,
+        });
         await persistCategorizedReceipt(prisma, {
           receiptId: receipt.id,
           userId: dbUser.id,
           categorization,
+        });
+        logger.info('Ingestion stage completed', {
+          stage: 'persist',
+          receiptId: receipt.id,
+          userId: dbUser.id,
         });
 
         const persistedReceipt = await prisma.receipt.findUnique({
@@ -280,6 +309,12 @@ export function createApp(config: AppConfig): express.Express {
         await prisma.receipt.update({
           where: { id: receipt.id },
           data: { status: 'categorization_failed' },
+        });
+        logger.warn('Ingestion stage failed', {
+          stage: 'categorization_or_persist',
+          receiptId: receipt.id,
+          userId: dbUser.id,
+          error: error instanceof Error ? error.message : 'Unknown error',
         });
         if (error instanceof TotalMismatchError) {
           res.status(422).json({ message: error.message });

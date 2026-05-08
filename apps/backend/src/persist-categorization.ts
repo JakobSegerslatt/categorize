@@ -103,6 +103,12 @@ export async function persistCategorizedReceipt(
   };
 
   const purchasedAt = new Date(`${header.purchase_date}T12:00:00.000Z`);
+  logger.info('Persisting categorized receipt payload', {
+    receiptId,
+    userId,
+    items: items.length,
+    merchantName: header.merchant_name,
+  });
 
   await prisma.$transaction(async (tx) => {
     await tx.expenseItem.deleteMany({ where: { receiptId } });
@@ -145,5 +151,10 @@ export async function persistCategorizedReceipt(
         },
       });
     }
+  });
+  logger.info('Persisted categorized receipt payload', {
+    receiptId,
+    userId,
+    items: items.length,
   });
 }
