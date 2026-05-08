@@ -27,7 +27,7 @@ type TrendBucket = {
   imports: [CommonModule],
   template: `
     <main class="app-shell">
-      <h1>Oversikt</h1>
+      <h1>Översikt</h1>
 
       @if (newReceiptId) {
         <p class="upload-message upload-message--success">
@@ -39,13 +39,13 @@ type TrendBucket = {
         <label>
           <span>Intervall</span>
           <select [value]="query.interval" (change)="onIntervalChange($event)">
-            <option value="monthly">Manad</option>
-            <option value="yearly">Ar</option>
+            <option value="monthly">Månad</option>
+            <option value="yearly">År</option>
           </select>
         </label>
 
         <label>
-          <span>Lage</span>
+          <span>Läge</span>
           <select [value]="query.mode" (change)="onModeChange($event)">
             <option value="amount">Belopp (SEK)</option>
             <option value="percentage">Procent (%)</option>
@@ -57,12 +57,12 @@ type TrendBucket = {
           <select [value]="query.view" (change)="onViewChange($event)">
             <option value="receipt">Per kvitto</option>
             <option value="category">Per kategori</option>
-            <option value="trend">Trend over tid</option>
+            <option value="trend">Trend över tid</option>
           </select>
         </label>
 
         <label>
-          <span>Ar</span>
+          <span>År</span>
           <input
             type="number"
             [value]="query.year"
@@ -74,7 +74,7 @@ type TrendBucket = {
 
         @if (query.interval === 'monthly') {
           <label>
-            <span>Manad</span>
+            <span>Månad</span>
             <select [value]="query.month" (change)="onMonthChange($event)">
               @for (m of monthOptions; track m.value) {
                 <option [value]="m.value">{{ m.label }}</option>
@@ -98,7 +98,7 @@ type TrendBucket = {
 
       @if (!isLoading && !errorMessage) {
         @if (dashboardData.length === 0) {
-          <p>Ingen data for valda filter annu.</p>
+          <p>Ingen data för valda filter ännu.</p>
         }
 
         @if (query.view === 'receipt') {
@@ -107,7 +107,7 @@ type TrendBucket = {
               <tr>
                 <th>Butik</th>
                 <th>Datum</th>
-                <th class="right">Varde</th>
+                <th class="right">Värde</th>
               </tr>
             </thead>
             <tbody>
@@ -127,7 +127,7 @@ type TrendBucket = {
             <thead>
               <tr>
                 <th>Kategori</th>
-                <th class="right">Varde</th>
+                <th class="right">Värde</th>
               </tr>
             </thead>
             <tbody>
@@ -272,7 +272,7 @@ export class DashboardComponent implements OnInit {
 
       this.dashboardData = response?.data ?? [];
     } catch {
-      this.errorMessage = 'Kunde inte ladda dashboard.';
+      this.errorMessage = 'Kunde inte ladda översikten.';
     } finally {
       this.isLoading = false;
     }

@@ -59,7 +59,7 @@ export class ShellComponent {
         })
       );
 
-      this.uploadStage = 'Korer OCR i webblasaren...';
+      this.uploadStage = 'Kör OCR i webbläsaren...';
       const ocrResult = await this.extractReceiptText(file);
 
       await firstValueFrom(
@@ -76,8 +76,8 @@ export class ShellComponent {
         this.http.post<{ receipt: { id: string; status: string } }>(`/api/receipts/${receiptId}/categorize`, {})
       );
 
-      this.uploadSuccess = `Kvitto ${categorizedResponse.receipt.id} ar sparat. Omdirigerar till dashboard...`;
-      this.uploadStage = 'Inlasning klar.';
+      this.uploadSuccess = `Kvitto ${categorizedResponse.receipt.id} är sparat. Omdirigerar till dashboard...`;
+      this.uploadStage = 'Inläsning klar.';
       this.ocrProgress = 100;
       this.showFanfare = true;
 
@@ -126,7 +126,7 @@ export class ShellComponent {
       logger: (message: LoggerMessage) => {
         if (message.status === 'recognizing text') {
           this.ocrProgress = Math.round(message.progress * 100);
-          this.uploadStage = `OCR in progress (${this.ocrProgress}%)`;
+          this.uploadStage = `OCR pågår (${this.ocrProgress}%)`;
         }
       },
     });
