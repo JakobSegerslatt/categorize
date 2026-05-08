@@ -18,6 +18,7 @@ export class ShellComponent {
   private readonly router = inject(Router);
   protected uploadError = '';
   protected uploadSuccess = '';
+  protected showFanfare = false;
   protected isUploading = false;
   protected uploadStage = '';
   protected ocrProgress = 0;
@@ -31,6 +32,7 @@ export class ShellComponent {
 
     this.uploadError = '';
     this.uploadSuccess = '';
+    this.showFanfare = false;
     this.isUploading = true;
     this.uploadStage = 'Uploading receipt image...';
     this.ocrProgress = 0;
@@ -59,7 +61,7 @@ export class ShellComponent {
       this.uploadStage = 'Running OCR in browser worker...';
       const ocrResult = await this.extractReceiptText(file);
 
-      const ocrDoneResponse = await firstValueFrom(
+      await firstValueFrom(
         this.http.patch<{ receipt: { id: string; status: string } }>(`/api/receipts/${receiptId}/ocr`, {
           status: 'ocr_done',
           rawOcrText: ocrResult.rawText,
@@ -68,13 +70,25 @@ export class ShellComponent {
         })
       );
 
-      this.uploadSuccess = `Receipt ${ocrDoneResponse.receipt.id} saved with status "${ocrDoneResponse.receipt.status}".`;
-      this.uploadStage = 'OCR complete.';
+      this.uploadStage = 'Categorizing and persisting expense items...';
+      const categorizedResponse = await firstValueFrom(
+        this.http.post<{ receipt: { id: string; status: string } }>(`/api/receipts/${receiptId}/categorize`, {})
+      );
+
+      this.uploadSuccess = `Receipt ${categorizedResponse.receipt.id} is ready and saved. Redirecting to dashboard...`;
+      this.uploadStage = 'Ingestion complete.';
       this.ocrProgress = 100;
+      this.showFanfare = true;
+
+      await this.delay(1200);
+      await this.router.navigate(['/dashboard'], {
+        queryParams: { receiptId: categorizedResponse.receipt.id },
+      });
     } catch (error) {
       const err = error as { error?: { message?: string } };
       this.uploadError = err.error?.message ?? 'Upload failed.';
       this.uploadStage = 'OCR failed.';
+      this.showFanfare = false;
       if (receiptId) {
         try {
           await firstValueFrom(
@@ -93,6 +107,12 @@ export class ShellComponent {
       this.isUploading = false;
       input.value = '';
     }
+  }
+
+  private delay(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      setTimeout(resolve, ms);
+    });
   }
 
   private async extractReceiptText(file: File): Promise<{
