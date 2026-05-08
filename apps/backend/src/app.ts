@@ -7,6 +7,7 @@ import { signAccessToken } from './auth';
 import { AuthenticatedRequest, requireAuth } from './auth-middleware';
 import { OpenRouterCategorizationAdapter } from './categorization';
 import { AppConfig } from './config';
+import { buildDashboardResponse, parseDashboardRequestQuery } from './dashboard-data';
 import { errorHandler, notFoundHandler } from './errors';
 import { persistCategorizedReceipt, TotalMismatchError } from './persist-categorization';
 import { isDatabaseHealthy, prisma } from './prisma';
@@ -286,6 +287,70 @@ export function createApp(config: AppConfig): express.Express {
         }
         throw error;
       }
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get('/api/dashboard', requireAuth(config), async (req, res, next) => {
+    try {
+      const authUser = (req as AuthenticatedRequest).user;
+      if (!authUser?.email) {
+        res.status(401).json({ message: 'Unauthorized' });
+        return;
+      }
+
+      const dbUser = await prisma.user.findUnique({
+        where: { email: authUser.email },
+        select: { id: true },
+      });
+      if (!dbUser) {
+        res.status(401).json({ message: 'Unknown user' });
+        return;
+      }
+
+      const query = parseDashboardRequestQuery(req.query);
+      const startDate = new Date(Date.UTC(query.year, query.month ? query.month - 1 : 0, 1, 0, 0, 0, 0));
+      const endDate =
+        query.interval === 'yearly'
+          ? new Date(Date.UTC(query.year + 1, 0, 1, 0, 0, 0, 0))
+          : new Date(Date.UTC(query.year, (query.month ?? 12), 1, 0, 0, 0, 0));
+
+      const rows = await prisma.expenseItem.findMany({
+        where: {
+          userId: dbUser.id,
+          receipt: {
+            purchasedAt: {
+              gte: startDate,
+              lt: endDate,
+            },
+          },
+        },
+        select: {
+          id: true,
+          totalPrice: true,
+          receipt: {
+            select: {
+              id: true,
+              merchantName: true,
+              purchasedAt: true,
+            },
+          },
+          categories: {
+            select: {
+              confidence: true,
+              category: {
+                select: {
+                  key: true,
+                  displayNameSv: true,
+                },
+              },
+            },
+          },
+        },
+      });
+
+      res.status(200).json(buildDashboardResponse(rows, query));
     } catch (error) {
       next(error);
     }

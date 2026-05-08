@@ -6,10 +6,11 @@ import { firstValueFrom } from 'rxjs';
 import { createWorker, type LoggerMessage } from 'tesseract.js';
 
 import { AuthService } from '../auth/auth.service';
+import { FanfareComponent } from '../fanfare/fanfare.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [CommonModule],
+  imports: [CommonModule, FanfareComponent],
   templateUrl: './shell.component.html',
 })
 export class ShellComponent {

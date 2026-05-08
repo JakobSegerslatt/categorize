@@ -24,11 +24,7 @@
     <div class="success-burst">
       <p class="upload-message upload-message--success">{{ uploadSuccess }}</p>
       @if (showFanfare) {
-        <div class="fanfare" aria-hidden="true">
-          @for (i of [0, 1, 2, 3, 4, 5, 6, 7]; track i) {
-            <span class="fanfare__dot"></span>
-          }
-        </div>
+        <app-fanfare />
       }
     </div>
   }
