@@ -1,0 +1,50 @@
+<p>Ladda upp en kvittobild för att skapa och bearbeta ett kvitto.</p>
+
+<div class="camera-actions">
+  <button type="button" (click)="isCameraOpen ? closeCamera() : openCamera()" [disabled]="isUploading || isStartingCamera">
+    @if (isStartingCamera) {
+      Startar kamera...
+    } @else if (isCameraOpen) {
+      Avbryt kamera
+    } @else {
+      Skanna kvitto
+    }
+  </button>
+</div>
+
+@if (isCameraOpen) {
+  <div class="camera-panel">
+    <video
+      #cameraPreview
+      class="camera-preview"
+      playsinline
+      autoplay
+      muted
+    ></video>
+    <div class="camera-panel__actions">
+      <button type="button" (click)="captureReceipt()" [disabled]="isUploading">
+        Ta bild
+      </button>
+    </div>
+  </div>
+}
+
+@if (isUploading || uploadStage) {
+  <div class="ocr-progress" aria-live="polite">
+    <p class="upload-message">{{ uploadStage }}</p>
+    <progress max="100" [value]="ocrProgress"></progress>
+  </div>
+}
+
+@if (uploadSuccess) {
+  <div class="success-burst">
+    <p class="upload-message upload-message--success">{{ uploadSuccess }}</p>
+    @if (showFanfare) {
+      <app-fanfare />
+    }
+  </div>
+}
+
+@if (uploadError) {
+  <p class="upload-message upload-message--error">{{ uploadError }}</p>
+}

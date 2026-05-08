@@ -5,7 +5,11 @@ import { z } from 'zod';
 
 import { signAccessToken } from './auth';
 import { AuthenticatedRequest, requireAuth } from './auth-middleware';
-import { OpenRouterCategorizationAdapter } from './categorization';
+import {
+  CategorizationOutputError,
+  CategorizationUnavailableError,
+  OpenRouterCategorizationAdapter,
+} from './categorization';
 import { AppConfig } from './config';
 import { buildDashboardResponse, parseDashboardRequestQuery } from './dashboard-data';
 import { errorHandler, notFoundHandler } from './errors';
@@ -318,6 +322,14 @@ export function createApp(config: AppConfig): express.Express {
         });
         if (error instanceof TotalMismatchError) {
           res.status(422).json({ message: error.message });
+          return;
+        }
+        if (error instanceof CategorizationOutputError) {
+          res.status(422).json({ message: error.message });
+          return;
+        }
+        if (error instanceof CategorizationUnavailableError) {
+          res.status(502).json({ message: 'Categorization provider unavailable, please retry' });
           return;
         }
         throw error;

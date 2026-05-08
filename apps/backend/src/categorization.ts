@@ -35,6 +35,20 @@ export interface CategorizationAdapter {
   categorizeFromOcrText(rawOcrText: string): Promise<LlmCategorizationResponseDto>;
 }
 
+export class CategorizationOutputError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'CategorizationOutputError';
+  }
+}
+
+export class CategorizationUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'CategorizationUnavailableError';
+  }
+}
+
 function buildUserMessage(rawOcrText: string): string {
   return [
     'Infer merchant, purchase date (YYYY-MM-DD), totals in SEK, and line items from this Swedish receipt OCR.',
@@ -74,6 +88,7 @@ export class OpenRouterCategorizationAdapter implements CategorizationAdapter {
     ];
 
     let lastError: unknown = null;
+    let sawOutputError = false;
     logger.info('Categorization request started', {
       provider: 'openrouter',
       model: this.config.OPENROUTER_MODEL,
@@ -116,17 +131,23 @@ export class OpenRouterCategorizationAdapter implements CategorizationAdapter {
         return parsed;
       } catch (error) {
         lastError = error;
+        if (
+          error instanceof z.ZodError ||
+          error instanceof SyntaxError ||
+          (error instanceof Error && error.name === 'ZodError')
+        ) {
+          sawOutputError = true;
+        }
         logger.warn('OpenRouter categorization attempt failed', {
           attempt: attempt + 1,
           error: error instanceof Error ? error.message : 'Unknown error',
         });
       }
     }
-
-    throw new Error(
-      `OpenRouter categorization failed after retries: ${
-        lastError instanceof Error ? lastError.message : 'Unknown error'
-      }`
-    );
+    const details = lastError instanceof Error ? lastError.message : 'Unknown error';
+    if (sawOutputError) {
+      throw new CategorizationOutputError(`OpenRouter returned invalid categorization payload: ${details}`);
+    }
+    throw new CategorizationUnavailableError(`OpenRouter categorization failed after retries: ${details}`);
   }
 }

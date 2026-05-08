@@ -1,37 +1,12 @@
 <main class="app-shell">
-  <h1>Kvittoflöde</h1>
-  <p>Inloggad som: <strong>{{ authService.user()?.email }}</strong></p>
-  <p>Ladda upp en kvittobild för att skapa och bearbeta ett kvitto.</p>
-
-  <label>
-    <span>Kvittobild (JPEG, PNG, WEBP, max 10 MB)</span>
-    <input
-      type="file"
-      accept="image/jpeg,image/png,image/webp"
-      (change)="onUploadSelected($event)"
-      [disabled]="isUploading"
-    />
-  </label>
-
-  @if (isUploading || uploadStage) {
-    <div class="ocr-progress" aria-live="polite">
-      <p class="upload-message">{{ uploadStage }}</p>
-      <progress max="100" [value]="ocrProgress"></progress>
+  <div class="shell-header">
+    <h1>Kvittoflöde</h1>
+    <div class="shell-user">
+      <strong>{{ authService.user()?.email }}</strong>
+      <button type="button" (click)="logout()" class="logout-button">
+        Logga ut
+      </button>
     </div>
-  }
-
-  @if (uploadSuccess) {
-    <div class="success-burst">
-      <p class="upload-message upload-message--success">{{ uploadSuccess }}</p>
-      @if (showFanfare) {
-        <app-fanfare />
-      }
-    </div>
-  }
-
-  @if (uploadError) {
-    <p class="upload-message upload-message--error">{{ uploadError }}</p>
-  }
-
-  <button type="button" (click)="logout()">Logga ut</button>
+  </div>
+  <app-scan-receipt></app-scan-receipt>
 </main>

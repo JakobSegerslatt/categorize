@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 import { AppConfig } from './config';
-import { OpenRouterCategorizationAdapter } from './categorization';
+import { CategorizationOutputError, OpenRouterCategorizationAdapter } from './categorization';
 
 jest.mock('axios');
 
@@ -81,9 +81,7 @@ describe('OpenRouterCategorizationAdapter', () => {
       },
     });
 
-    await expect(adapter.categorizeFromOcrText('bad payload')).rejects.toThrow(
-      'OpenRouter categorization failed after retries'
-    );
+    await expect(adapter.categorizeFromOcrText('bad payload')).rejects.toThrow(CategorizationOutputError);
     expect(mockedAxios.post).toHaveBeenCalledTimes(2);
   });
 });
