@@ -8,6 +8,7 @@ import { AuthenticatedRequest, requireAuth } from './auth-middleware';
 import { OpenRouterCategorizationAdapter } from './categorization';
 import { AppConfig } from './config';
 import { errorHandler, notFoundHandler } from './errors';
+import { persistCategorizedReceipt, TotalMismatchError } from './persist-categorization';
 import { isDatabaseHealthy, prisma } from './prisma';
 
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
@@ -233,23 +234,56 @@ export function createApp(config: AppConfig): express.Express {
 
       try {
         const categorization = await categorizationAdapter.categorizeFromOcrText(receipt.rawOcrText);
-        await prisma.receipt.update({
+        await persistCategorizedReceipt(prisma, {
+          receiptId: receipt.id,
+          userId: dbUser.id,
+          categorization,
+        });
+
+        const persistedReceipt = await prisma.receipt.findUnique({
           where: { id: receipt.id },
-          data: { status: 'categorized' },
+          select: {
+            id: true,
+            status: true,
+            merchantName: true,
+            purchasedAt: true,
+            totalAmount: true,
+            currency: true,
+            expenseItems: {
+              select: {
+                id: true,
+                description: true,
+                quantity: true,
+                unitPrice: true,
+                totalPrice: true,
+                categories: {
+                  select: {
+                    confidence: true,
+                    category: {
+                      select: {
+                        key: true,
+                        displayNameSv: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
         });
 
         res.status(200).json({
-          receipt: {
-            id: receipt.id,
-            status: 'categorized',
-          },
-          categorization,
+          receipt: persistedReceipt,
         });
       } catch (error) {
         await prisma.receipt.update({
           where: { id: receipt.id },
           data: { status: 'categorization_failed' },
         });
+        if (error instanceof TotalMismatchError) {
+          res.status(422).json({ message: error.message });
+          return;
+        }
         throw error;
       }
     } catch (error) {
