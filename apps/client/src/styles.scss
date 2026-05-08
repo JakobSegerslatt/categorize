@@ -76,3 +76,77 @@ progress {
   position: relative;
   margin-top: 0.5rem;
 }
+
+.dashboard-controls {
+  margin-top: 1.25rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.dashboard-controls label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.dashboard-controls input,
+.dashboard-controls select {
+  width: 100%;
+}
+
+.dashboard-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dashboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1.25rem;
+}
+
+.dashboard-table th,
+.dashboard-table td {
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.dashboard-table th {
+  text-align: left;
+  font-weight: 700;
+  color: #374151;
+}
+
+.right {
+  text-align: right;
+}
+
+.trend-chart {
+  margin-top: 1.25rem;
+}
+
+.trend-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr 7rem;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0.25rem 0;
+}
+
+.trend-bar {
+  height: 0.8rem;
+  background: #e5e7eb;
+  border-radius: 0.25rem;
+  overflow: hidden;
+}
+
+.trend-bar__fill {
+  height: 100%;
+  background: #111827;
+}
+
+.dashboard-back {
+  margin-top: 1.25rem;
+}
