@@ -37,7 +37,7 @@ export class LoginComponent {
       },
       error: () => {
         this.isLoading.set(false);
-        this.errorMessage.set('Login failed. Check credentials and try again.');
+        this.errorMessage.set('Inloggning misslyckades. Kontrollera uppgifterna och forsok igen.');
       },
     });
   }

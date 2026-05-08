@@ -35,7 +35,7 @@ export class ShellComponent {
     this.uploadSuccess = '';
     this.showFanfare = false;
     this.isUploading = true;
-    this.uploadStage = 'Uploading receipt image...';
+    this.uploadStage = 'Laddar upp kvittobild...';
     this.ocrProgress = 0;
 
     const formData = new FormData();
@@ -59,7 +59,7 @@ export class ShellComponent {
         })
       );
 
-      this.uploadStage = 'Running OCR in browser worker...';
+      this.uploadStage = 'Korer OCR i webblasaren...';
       const ocrResult = await this.extractReceiptText(file);
 
       await firstValueFrom(
@@ -71,13 +71,13 @@ export class ShellComponent {
         })
       );
 
-      this.uploadStage = 'Categorizing and persisting expense items...';
+      this.uploadStage = 'Kategoriserar och sparar utgiftsposter...';
       const categorizedResponse = await firstValueFrom(
         this.http.post<{ receipt: { id: string; status: string } }>(`/api/receipts/${receiptId}/categorize`, {})
       );
 
-      this.uploadSuccess = `Receipt ${categorizedResponse.receipt.id} is ready and saved. Redirecting to dashboard...`;
-      this.uploadStage = 'Ingestion complete.';
+      this.uploadSuccess = `Kvitto ${categorizedResponse.receipt.id} ar sparat. Omdirigerar till dashboard...`;
+      this.uploadStage = 'Inlasning klar.';
       this.ocrProgress = 100;
       this.showFanfare = true;
 
@@ -87,8 +87,8 @@ export class ShellComponent {
       });
     } catch (error) {
       const err = error as { error?: { message?: string } };
-      this.uploadError = err.error?.message ?? 'Upload failed.';
-      this.uploadStage = 'OCR failed.';
+      this.uploadError = err.error?.message ?? 'Uppladdning misslyckades.';
+      this.uploadStage = 'OCR misslyckades.';
       this.showFanfare = false;
       if (receiptId) {
         try {

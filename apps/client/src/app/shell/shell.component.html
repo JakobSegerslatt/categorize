@@ -1,10 +1,10 @@
 <main class="app-shell">
-  <h1>Authenticated App Shell</h1>
-  <p>Signed in as: <strong>{{ authService.user()?.email }}</strong></p>
-  <p>Upload a receipt image to create a receipt record.</p>
+  <h1>Kvittoflode</h1>
+  <p>Inloggad som: <strong>{{ authService.user()?.email }}</strong></p>
+  <p>Ladda upp en kvittobild for att skapa och bearbeta ett kvitto.</p>
 
   <label>
-    <span>Receipt image (JPEG, PNG, WEBP, max 10MB)</span>
+    <span>Kvittobild (JPEG, PNG, WEBP, max 10 MB)</span>
     <input
       type="file"
       accept="image/jpeg,image/png,image/webp"
@@ -33,5 +33,5 @@
     <p class="upload-message upload-message--error">{{ uploadError }}</p>
   }
 
-  <button type="button" (click)="logout()">Logout</button>
+  <button type="button" (click)="logout()">Logga ut</button>
 </main>

@@ -27,42 +27,42 @@ type TrendBucket = {
   imports: [CommonModule],
   template: `
     <main class="app-shell">
-      <h1>Dashboard</h1>
+      <h1>Oversikt</h1>
 
       @if (newReceiptId) {
         <p class="upload-message upload-message--success">
-          New receipt processed: <strong>{{ newReceiptId }}</strong>
+          Nytt kvitto bearbetat: <strong>{{ newReceiptId }}</strong>
         </p>
       }
 
       <section class="dashboard-controls">
         <label>
-          <span>Interval</span>
+          <span>Intervall</span>
           <select [value]="query.interval" (change)="onIntervalChange($event)">
-            <option value="monthly">Monthly</option>
-            <option value="yearly">Yearly</option>
+            <option value="monthly">Manad</option>
+            <option value="yearly">Ar</option>
           </select>
         </label>
 
         <label>
-          <span>Mode</span>
+          <span>Lage</span>
           <select [value]="query.mode" (change)="onModeChange($event)">
-            <option value="amount">Amount (SEK)</option>
-            <option value="percentage">Percentage (%)</option>
+            <option value="amount">Belopp (SEK)</option>
+            <option value="percentage">Procent (%)</option>
           </select>
         </label>
 
         <label>
-          <span>View</span>
+          <span>Vy</span>
           <select [value]="query.view" (change)="onViewChange($event)">
-            <option value="receipt">Per receipt</option>
-            <option value="category">By category</option>
-            <option value="trend">Trend over time</option>
+            <option value="receipt">Per kvitto</option>
+            <option value="category">Per kategori</option>
+            <option value="trend">Trend over tid</option>
           </select>
         </label>
 
         <label>
-          <span>Year</span>
+          <span>Ar</span>
           <input
             type="number"
             [value]="query.year"
@@ -74,7 +74,7 @@ type TrendBucket = {
 
         @if (query.interval === 'monthly') {
           <label>
-            <span>Month</span>
+            <span>Manad</span>
             <select [value]="query.month" (change)="onMonthChange($event)">
               @for (m of monthOptions; track m.value) {
                 <option [value]="m.value">{{ m.label }}</option>
@@ -84,12 +84,12 @@ type TrendBucket = {
         }
 
         <div class="dashboard-actions">
-          <button type="button" (click)="loadDashboard()" [disabled]="isLoading">Refresh</button>
+          <button type="button" (click)="loadDashboard()" [disabled]="isLoading">Uppdatera</button>
         </div>
       </section>
 
       @if (isLoading) {
-        <p>Loading dashboard...</p>
+        <p>Laddar dashboard...</p>
       }
 
       @if (errorMessage) {
@@ -98,16 +98,16 @@ type TrendBucket = {
 
       @if (!isLoading && !errorMessage) {
         @if (dashboardData.length === 0) {
-          <p>No data yet for the selected filters.</p>
+          <p>Ingen data for valda filter annu.</p>
         }
 
         @if (query.view === 'receipt') {
           <table class="dashboard-table">
             <thead>
               <tr>
-                <th>Merchant</th>
-                <th>Date</th>
-                <th class="right">Value</th>
+                <th>Butik</th>
+                <th>Datum</th>
+                <th class="right">Varde</th>
               </tr>
             </thead>
             <tbody>
@@ -126,8 +126,8 @@ type TrendBucket = {
           <table class="dashboard-table">
             <thead>
               <tr>
-                <th>Category</th>
-                <th class="right">Value</th>
+                <th>Kategori</th>
+                <th class="right">Varde</th>
               </tr>
             </thead>
             <tbody>
@@ -160,7 +160,7 @@ type TrendBucket = {
       }
 
       <button type="button" (click)="goToUpload()" class="dashboard-back">
-        Upload another receipt
+        Ladda upp ett till kvitto
       </button>
     </main>
   `,
@@ -196,18 +196,18 @@ export class DashboardComponent implements OnInit {
   };
 
   protected monthOptions: Array<{ value: number; label: string }> = [
-    { value: 1, label: 'Jan' },
-    { value: 2, label: 'Feb' },
-    { value: 3, label: 'Mar' },
-    { value: 4, label: 'Apr' },
+    { value: 1, label: 'Januari' },
+    { value: 2, label: 'Februari' },
+    { value: 3, label: 'Mars' },
+    { value: 4, label: 'April' },
     { value: 5, label: 'Maj' },
-    { value: 6, label: 'Jun' },
-    { value: 7, label: 'Jul' },
-    { value: 8, label: 'Aug' },
-    { value: 9, label: 'Sep' },
-    { value: 10, label: 'Okt' },
-    { value: 11, label: 'Nov' },
-    { value: 12, label: 'Dec' },
+    { value: 6, label: 'Juni' },
+    { value: 7, label: 'Juli' },
+    { value: 8, label: 'Augusti' },
+    { value: 9, label: 'September' },
+    { value: 10, label: 'Oktober' },
+    { value: 11, label: 'November' },
+    { value: 12, label: 'December' },
   ];
 
   protected dashboardData: unknown[] = [];
@@ -272,7 +272,7 @@ export class DashboardComponent implements OnInit {
 
       this.dashboardData = response?.data ?? [];
     } catch {
-      this.errorMessage = 'Failed to load dashboard.';
+      this.errorMessage = 'Kunde inte ladda dashboard.';
     } finally {
       this.isLoading = false;
     }

@@ -1,20 +1,20 @@
 <main class="app-shell">
-  <h1>Expense Categorization</h1>
-  <p>Sign in to access upload and dashboard flows.</p>
+  <h1>Utgiftskategorisering</h1>
+  <p>Logga in för att använda uppladdning och dashboard.</p>
 
   <form [formGroup]="form" (ngSubmit)="onSubmit()">
     <label>
-      Email
+      E-post
       <input type="email" formControlName="email" />
     </label>
 
     <label>
-      Password
+      Lösenord
       <input type="password" formControlName="password" />
     </label>
 
     <button type="submit" [disabled]="isLoading() || form.invalid">
-      {{ isLoading() ? 'Signing in...' : 'Sign in' }}
+      {{ isLoading() ? 'Loggar in...' : 'Logga in' }}
     </button>
   </form>
 
