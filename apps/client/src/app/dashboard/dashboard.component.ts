@@ -22,11 +22,18 @@ type TrendBucket = {
   value: number;
 };
 
+type ReceiptDetails = {
+  id: string;
+  merchantName: string | null;
+  purchasedAt: string | null;
+  rawOcrText: string | null;
+};
+
 @Component({
   selector: 'app-dashboard',
   imports: [CommonModule],
   template: `
-    <main class="app-shell">
+    <div class="dashboard-view">
       <h1>Översikt</h1>
 
       @if (newReceiptId) {
@@ -108,6 +115,7 @@ type TrendBucket = {
                 <th>Butik</th>
                 <th>Datum</th>
                 <th class="right">Värde</th>
+                <th class="right">Visa</th>
               </tr>
             </thead>
             <tbody>
@@ -116,10 +124,42 @@ type TrendBucket = {
                   <td>{{ row.merchantName }}</td>
                   <td>{{ formatDateStr(row.purchasedAt) }}</td>
                   <td class="right">{{ formatValue(row.value) }}</td>
+                  <td class="right">
+                    <button
+                      type="button"
+                      (click)="loadReceiptDetails(row.receiptId)"
+                      [disabled]="isReceiptDetailsLoading && selectedReceiptId === row.receiptId"
+                    >
+                      Visa kvitto
+                    </button>
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
+
+          @if (selectedReceiptId) {
+            <section class="receipt-details">
+              <h2>Kvitto {{ selectedReceiptId }}</h2>
+              @if (isReceiptDetailsLoading) {
+                <p>Laddar kvittodetaljer...</p>
+              } @else {
+                @if (receiptDetailsError) {
+                  <p class="upload-message upload-message--error">{{ receiptDetailsError }}</p>
+                } @else {
+                  <label>
+                    <span>Rå OCR-text</span>
+                    <textarea
+                      class="receipt-details__ocr"
+                      [value]="selectedReceiptRawOcrText || 'Ingen OCR-text tillgänglig.'"
+                      readonly
+                      rows="10"
+                    ></textarea>
+                  </label>
+                }
+              }
+            </section>
+          }
         }
 
         @if (query.view === 'category') {
@@ -162,7 +202,7 @@ type TrendBucket = {
       <button type="button" (click)="goToUpload()" class="dashboard-back">
         Ladda upp ett till kvitto
       </button>
-    </main>
+    </div>
   `,
 })
 export class DashboardComponent implements OnInit {
@@ -211,6 +251,10 @@ export class DashboardComponent implements OnInit {
   ];
 
   protected dashboardData: unknown[] = [];
+  protected selectedReceiptId: string | null = null;
+  protected selectedReceiptRawOcrText: string | null = null;
+  protected isReceiptDetailsLoading = false;
+  protected receiptDetailsError: string | null = null;
 
   protected get receiptRows(): Array<{
     receiptId: string;
@@ -248,7 +292,7 @@ export class DashboardComponent implements OnInit {
   }
 
   goToUpload(): void {
-    void this.router.navigateByUrl('/');
+    void this.router.navigateByUrl('/scan');
   }
 
   protected async loadDashboard(): Promise<void> {
@@ -256,14 +300,14 @@ export class DashboardComponent implements OnInit {
     this.errorMessage = null;
 
     try {
-      const params = new HttpParams()
+      let params = new HttpParams()
         .set('interval', this.query.interval)
         .set('mode', this.query.mode)
         .set('view', this.query.view)
         .set('year', String(this.query.year));
 
       if (this.query.interval === 'monthly' && this.query.month) {
-        params.set('month', String(this.query.month));
+        params = params.set('month', String(this.query.month));
       }
 
       const response = await firstValueFrom(
@@ -271,6 +315,9 @@ export class DashboardComponent implements OnInit {
       );
 
       this.dashboardData = response?.data ?? [];
+      if (this.query.view !== 'receipt') {
+        this.clearReceiptDetails();
+      }
     } catch {
       this.errorMessage = 'Kunde inte ladda översikten.';
     } finally {
@@ -296,6 +343,9 @@ export class DashboardComponent implements OnInit {
 
   protected onViewChange(event: Event): void {
     this.query.view = (event.target as HTMLSelectElement).value as 'receipt' | 'category' | 'trend';
+    if (this.query.view !== 'receipt') {
+      this.clearReceiptDetails();
+    }
     void this.loadDashboard();
   }
 
@@ -326,5 +376,30 @@ export class DashboardComponent implements OnInit {
     } catch {
       return iso ?? '';
     }
+  }
+
+  protected async loadReceiptDetails(receiptId: string): Promise<void> {
+    this.selectedReceiptId = receiptId;
+    this.isReceiptDetailsLoading = true;
+    this.receiptDetailsError = null;
+    this.selectedReceiptRawOcrText = null;
+
+    try {
+      const response = await firstValueFrom(
+        this.http.get<{ receipt: ReceiptDetails }>(`/api/receipts/${receiptId}`)
+      );
+      this.selectedReceiptRawOcrText = response.receipt.rawOcrText;
+    } catch {
+      this.receiptDetailsError = 'Kunde inte ladda kvittot.';
+    } finally {
+      this.isReceiptDetailsLoading = false;
+    }
+  }
+
+  private clearReceiptDetails(): void {
+    this.selectedReceiptId = null;
+    this.selectedReceiptRawOcrText = null;
+    this.isReceiptDetailsLoading = false;
+    this.receiptDetailsError = null;
   }
 }

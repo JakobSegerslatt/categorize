@@ -14,6 +14,7 @@ import { AppConfig } from './config';
 import { buildDashboardResponse, parseDashboardRequestQuery } from './dashboard-data';
 import { errorHandler, notFoundHandler } from './errors';
 import { logger } from './logger';
+import { GoogleDocumentAiOcrAdapter, OcrOutputError, OcrUnavailableError } from './ocr';
 import { persistCategorizedReceipt, TotalMismatchError } from './persist-categorization';
 import { isDatabaseHealthy, prisma } from './prisma';
 
@@ -34,6 +35,7 @@ const UpdateReceiptOcrSchema = z.object({
 export function createApp(config: AppConfig): express.Express {
   const app = express();
   const categorizationAdapter = new OpenRouterCategorizationAdapter(config);
+  const ocrAdapter = new GoogleDocumentAiOcrAdapter(config);
 
   app.use(express.json());
   app.use('/assets', express.static(path.join(__dirname, 'assets')));
@@ -126,8 +128,73 @@ export function createApp(config: AppConfig): express.Express {
         userId: dbUser.id,
         status: receipt.status,
       });
+      try {
+        logger.info('Ingestion stage started', {
+          stage: 'ocr',
+          receiptId: receipt.id,
+          userId: dbUser.id,
+          provider: 'google_document_ai',
+        });
 
-      res.status(201).json({ receipt });
+        const ocrResult = await ocrAdapter.extractText(file.buffer, file.mimetype);
+        const metadataJson = JSON.stringify(ocrResult.metadata);
+        await prisma.$executeRaw`
+          UPDATE "receipts"
+          SET
+            "status" = 'ocr_done',
+            "rawOcrText" = ${ocrResult.rawText},
+            "ocrConfidence" = ${ocrResult.confidence},
+            "ocrMetadata" = ${metadataJson}::jsonb
+          WHERE "id" = ${receipt.id}
+        `;
+
+        const ocrReceipt = await prisma.receipt.findUnique({
+          where: { id: receipt.id },
+          select: {
+            id: true,
+            status: true,
+            imageUrl: true,
+            createdAt: true,
+          },
+        });
+        logger.info('Ingestion stage completed', {
+          stage: 'ocr',
+          receiptId: receipt.id,
+          userId: dbUser.id,
+          status: 'ocr_done',
+          provider: 'google_document_ai',
+        });
+
+        res.status(201).json({ receipt: ocrReceipt });
+      } catch (error) {
+        const metadataJson = JSON.stringify({
+          provider: 'google_document_ai',
+          reason: error instanceof Error ? error.message : 'Unknown OCR error',
+        });
+        await prisma.$executeRaw`
+          UPDATE "receipts"
+          SET
+            "status" = 'ocr_failed',
+            "ocrMetadata" = ${metadataJson}::jsonb
+          WHERE "id" = ${receipt.id}
+        `;
+        logger.warn('Ingestion stage failed', {
+          stage: 'ocr',
+          receiptId: receipt.id,
+          userId: dbUser.id,
+          provider: 'google_document_ai',
+          error: error instanceof Error ? error.message : 'Unknown OCR error',
+        });
+        if (error instanceof OcrOutputError) {
+          res.status(422).json({ message: error.message });
+          return;
+        }
+        if (error instanceof OcrUnavailableError) {
+          res.status(502).json({ message: 'OCR provider unavailable, please retry' });
+          return;
+        }
+        throw error;
+      }
     } catch (error) {
       next(error);
     }
@@ -203,6 +270,54 @@ export function createApp(config: AppConfig): express.Express {
       });
 
       res.status(200).json({ receipt: updatedReceipt });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.get('/api/receipts/:receiptId', requireAuth(config), async (req, res, next) => {
+    try {
+      const authUser = (req as AuthenticatedRequest).user;
+      if (!authUser?.email) {
+        res.status(401).json({ message: 'Unauthorized' });
+        return;
+      }
+
+      const dbUser = await prisma.user.findUnique({
+        where: { email: authUser.email },
+        select: { id: true },
+      });
+      if (!dbUser) {
+        res.status(401).json({ message: 'Unknown user' });
+        return;
+      }
+
+      const receipt = await prisma.receipt.findFirst({
+        where: {
+          id: req.params.receiptId,
+          userId: dbUser.id,
+        },
+        select: {
+          id: true,
+          status: true,
+          merchantName: true,
+          purchasedAt: true,
+          totalAmount: true,
+          currency: true,
+          rawOcrText: true,
+          ocrConfidence: true,
+          ocrMetadata: true,
+          createdAt: true,
+          updatedAt: true,
+        },
+      });
+
+      if (!receipt) {
+        res.status(404).json({ message: 'Receipt not found' });
+        return;
+      }
+
+      res.status(200).json({ receipt });
     } catch (error) {
       next(error);
     }

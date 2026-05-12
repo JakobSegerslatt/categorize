@@ -1,0 +1,36 @@
+:host {
+  display: block;
+}
+
+.app-shell--with-fab {
+  padding-bottom: max(5.5rem, calc(2rem + env(safe-area-inset-bottom, 0px)));
+}
+
+.scan-fab {
+  position: fixed;
+  z-index: 50;
+  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  right: max(1rem, env(safe-area-inset-right, 0px));
+  left: auto;
+  padding: 0.85rem 1.15rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-decoration: none;
+  color: #fff;
+  background: #111827;
+  border: 1px solid #111827;
+  box-shadow: 0 4px 18px rgba(17, 24, 39, 0.35);
+}
+
+.scan-fab:hover {
+  background: #1f2937;
+  border-color: #1f2937;
+}
+
+@media (min-width: 768px) {
+  .scan-fab {
+    bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+    right: max(1.5rem, env(safe-area-inset-right, 0px));
+  }
+}

@@ -1,6 +1,6 @@
-<main class="app-shell">
+<main class="app-shell app-shell--with-fab">
   <div class="shell-header">
-    <h1>Kvittoflöde</h1>
+    <h1>Categorize!</h1>
     <div class="shell-user">
       <strong>{{ authService.user()?.email }}</strong>
       <button type="button" (click)="logout()" class="logout-button">
@@ -8,5 +8,8 @@
       </button>
     </div>
   </div>
-  <app-scan-receipt></app-scan-receipt>
+  <router-outlet />
+  @if (showScanFab()) {
+    <a routerLink="/scan" class="scan-fab">Skanna kvitto</a>
+  }
 </main>

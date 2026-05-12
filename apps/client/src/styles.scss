@@ -91,6 +91,19 @@ button[disabled] {
   color: #b91c1c;
 }
 
+.scan-nav {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+.scan-nav a {
+  color: #374151;
+}
+
+.dashboard-view {
+  margin: 0;
+}
+
 .camera-actions {
   margin-top: 0.75rem;
 }
@@ -204,4 +217,30 @@ progress {
 
 .dashboard-back {
   margin-top: 1.25rem;
+}
+
+.receipt-details {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.75rem;
+  background: #f9fafb;
+}
+
+.receipt-details h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.receipt-details__ocr {
+  width: 100%;
+  resize: vertical;
+  min-height: 10rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #d1d5db;
+  font-size: 0.95rem;
+  font-family: inherit;
+  background: #fff;
+  color: #111827;
 }

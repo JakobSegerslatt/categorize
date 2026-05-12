@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+const optionalNonEmptyString = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().min(1).optional()
+);
+
 const EnvSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
@@ -11,8 +16,12 @@ const EnvSchema = z.object({
   AUTH_TOKEN_AUDIENCE: z.string().default('categorize-client'),
   AUTH_DEMO_EMAIL: z.string().email().default('demo@categorize.local'),
   AUTH_DEMO_PASSWORD: z.string().min(6).default('demo123'),
-  OPENROUTER_API_KEY: z.string().min(1).optional(),
+  OPENROUTER_API_KEY: optionalNonEmptyString,
   OPENROUTER_MODEL: z.string().default('~openai/gpt-mini-latest'),
+  GOOGLE_DOCUMENT_AI_PROJECT_ID: optionalNonEmptyString,
+  GOOGLE_DOCUMENT_AI_LOCATION: optionalNonEmptyString,
+  GOOGLE_DOCUMENT_AI_PROCESSOR_ID: optionalNonEmptyString,
+  GOOGLE_APPLICATION_CREDENTIALS: optionalNonEmptyString,
 });
 
 export type AppConfig = z.infer<typeof EnvSchema>;

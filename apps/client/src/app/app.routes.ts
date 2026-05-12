@@ -2,6 +2,7 @@ import { Route } from '@angular/router';
 import { authGuard } from './auth/auth.guard';
 import { DashboardComponent } from './dashboard/dashboard.component';
 import { LoginComponent } from './login/login.component';
+import { ScanReceiptComponent } from './scan-receipt/scan-receipt.component';
 import { ShellComponent } from './shell/shell.component';
 
 export const appRoutes: Route[] = [
@@ -13,11 +14,11 @@ export const appRoutes: Route[] = [
     path: '',
     canActivate: [authGuard],
     component: ShellComponent,
-  },
-  {
-    path: 'dashboard',
-    canActivate: [authGuard],
-    component: DashboardComponent,
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: 'dashboard', component: DashboardComponent },
+      { path: 'scan', component: ScanReceiptComponent },
+    ],
   },
   {
     path: '**',

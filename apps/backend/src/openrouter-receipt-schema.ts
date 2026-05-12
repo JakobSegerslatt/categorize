@@ -35,7 +35,7 @@ export const receiptCategorizationJsonSchema = {
           description: 'Optional location or branch name.',
         },
       },
-      required: ['merchant_name', 'purchase_date', 'currency', 'total_amount'],
+      required: ['merchant_name', 'purchase_date', 'currency', 'total_amount', 'location'],
     },
     items: {
       type: 'array',
