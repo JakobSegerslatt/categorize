@@ -21,7 +21,7 @@ const baseConfig: AppConfig = {
   AUTH_DEMO_EMAIL: 'demo@categorize.local',
   AUTH_DEMO_PASSWORD: 'demo123',
   OPENROUTER_API_KEY: 'test-key',
-  OPENROUTER_MODEL: '~openai/gpt-mini-latest',
+  OPENROUTER_MODEL: 'openrouter/auto',
 };
 
 describe('OpenRouterCategorizationAdapter', () => {

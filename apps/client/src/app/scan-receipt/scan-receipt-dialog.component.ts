@@ -8,26 +8,17 @@ import { ScanReceiptComponent } from './scan-receipt.component';
   selector: 'app-scan-receipt-dialog',
   imports: [MatDialogModule, MatButtonModule, ScanReceiptComponent],
   template: `
-    <h2 mat-dialog-title>Skanna kvitto</h2>
-    <mat-dialog-content class="scan-dialog-body">
-      <p class="mat-body-medium dialog-hint">
-        Kameran startar direkt. Tryck på <strong>Ta bild</strong> när kvittot syns i rutan.
-      </p>
-      <app-scan-receipt />
-    </mat-dialog-content>
-    <mat-dialog-actions align="end">
-      <button mat-button type="button" mat-dialog-close>Stäng</button>
-    </mat-dialog-actions>
+    <div class="h-full flex flex-col justify-between">
+      <h2 mat-dialog-title>Skanna kvitto</h2>
+      <mat-dialog-content class="scan-dialog-body grow shrink !max-h-full">
+        <app-scan-receipt />
+      </mat-dialog-content>
+      <mat-dialog-actions align="end">
+        <button mat-button type="button" mat-dialog-close>Stäng</button>
+      </mat-dialog-actions>
+    </div>
   `,
   styles: `
-    :host {
-      display: flex;
-      flex-direction: column;
-      flex: 1 1 auto;
-      min-height: 0;
-      max-height: 100%;
-    }
-
     h2[mat-dialog-title] {
       flex: 0 0 auto;
       margin: 0;

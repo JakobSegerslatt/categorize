@@ -5,16 +5,21 @@ import {
   Input,
   Output,
 } from '@angular/core';
-import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
+import {
+  MatButtonToggle,
+  MatButtonToggleChange,
+  MatButtonToggleGroup,
+} from '@angular/material/button-toggle';
 
 import { DashboardPeriodPickerFieldComponent } from './dashboard-period-picker-field.component';
-import type { DashboardQuery } from './dashboard-query.model';
+import type { DashboardQuery } from 'web-data-access';
 
 @Component({
   selector: 'app-dashboard-filters',
   imports: [
     CommonModule,
-    MatButtonToggleModule,
+    MatButtonToggleGroup,
+    MatButtonToggle,
     DashboardPeriodPickerFieldComponent,
   ],
   templateUrl: './dashboard-filters.component.html',

@@ -1,5 +1,4 @@
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import {
   AfterViewInit,
   ChangeDetectorRef,
@@ -11,18 +10,18 @@ import {
   inject,
   type OnDestroy,
 } from '@angular/core';
-import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
-import { MatDialogRef } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { Subscription, firstValueFrom } from 'rxjs';
+import { Subscription } from 'rxjs';
+import { ScanReceiptUploadStore } from 'web-data-access';
 
 import { FanfareComponent } from '../fanfare/fanfare.component';
 
 @Component({
   selector: 'app-scan-receipt',
+  providers: [ScanReceiptUploadStore],
   imports: [
     CommonModule,
     FanfareComponent,
@@ -38,34 +37,18 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
   @ViewChildren('cameraPreview')
   private readonly cameraPreviews!: QueryList<ElementRef<HTMLVideoElement>>;
 
-  private readonly http = inject(HttpClient);
-  private readonly router = inject(Router);
-  private readonly dialogRef = inject(MatDialogRef<unknown>, { optional: true });
-  protected uploadError = '';
-  protected uploadSuccess = '';
-  protected showFanfare = false;
-  protected isUploading = false;
-  protected uploadStage = '';
-  protected ocrProgress = 0;
+  protected readonly upload = inject(ScanReceiptUploadStore);
   protected isCameraOpen = false;
   protected isStartingCamera = false;
-  protected canRetryCategorization = false;
 
   /** Becomes true once the dialog view schedules the initial camera open (avoids a flash of "Öppna kamera igen"). */
   protected cameraFlowStarted = false;
 
-  private readonly allowedMimeTypes = new Set([
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-  ]);
-  private readonly maxFileSizeBytes = 10 * 1024 * 1024;
   private cameraStream: MediaStream | null = null;
   private cameraPreviewRef?: ElementRef<HTMLVideoElement>;
   private cameraStartRequestId = 0;
   private cameraPreviewChangesSub?: Subscription;
   private cdr = inject(ChangeDetectorRef);
-  private retryReceiptId: string | null = null;
 
   constructor() {
     afterNextRender(() => {
@@ -91,12 +74,10 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
   }
 
   protected async openCamera(): Promise<void> {
-    if (this.isStartingCamera || this.isUploading) {
+    if (this.isStartingCamera || this.upload.isUploading()) {
       return;
     }
-    this.uploadError = '';
-    this.uploadSuccess = '';
-    this.showFanfare = false;
+    this.upload.clearUploadMessages();
     this.isStartingCamera = true;
     this.syncView();
     const requestId = ++this.cameraStartRequestId;
@@ -117,15 +98,17 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
     } catch (error) {
       const err = error as { name?: string };
       if (err?.name === 'NotAllowedError') {
-        this.uploadError =
-          'Kameratillstand nekades. Tillat kamera i webblasaren och prova igen.';
+        this.upload.setCameraError(
+          'Kameratillstand nekades. Tillat kamera i webblasaren och prova igen.',
+        );
       } else if (err?.name === 'NotFoundError') {
-        this.uploadError = 'Ingen kamera hittades pa enheten.';
+        this.upload.setCameraError('Ingen kamera hittades pa enheten.');
       } else if (err?.name === 'TimeoutError') {
-        this.uploadError = 'Kameran svarade inte i tid. Prova igen.';
+        this.upload.setCameraError('Kameran svarade inte i tid. Prova igen.');
       } else {
-        this.uploadError =
-          'Kunde inte starta kameran. Kontrollera behorigheter eller prova en annan enhet.';
+        this.upload.setCameraError(
+          'Kunde inte starta kameran. Kontrollera behorigheter eller prova en annan enhet.',
+        );
       }
       this.isCameraOpen = false;
       this.stopCameraStream();
@@ -147,13 +130,13 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
   protected async captureReceipt(): Promise<void> {
     const video = this.cameraPreviewRef?.nativeElement;
     if (!video || !this.isCameraOpen) {
-      this.uploadError = 'Kameran ar inte redo.';
+      this.upload.setCameraError('Kameran ar inte redo.');
       this.syncView();
       return;
     }
 
     if (!video.videoWidth || !video.videoHeight) {
-      this.uploadError = 'Kamerabilden ar inte redo an.';
+      this.upload.setCameraError('Kamerabilden ar inte redo an.');
       this.syncView();
       return;
     }
@@ -163,7 +146,7 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
     canvas.height = video.videoHeight;
     const context = canvas.getContext('2d');
     if (!context) {
-      this.uploadError = 'Kunde inte läsa kamerabilden.';
+      this.upload.setCameraError('Kunde inte läsa kamerabilden.');
       this.syncView();
       return;
     }
@@ -174,7 +157,7 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
     });
 
     if (!blob) {
-      this.uploadError = 'Kunde inte skapa bild från kameran.';
+      this.upload.setCameraError('Kunde inte skapa bild från kameran.');
       this.syncView();
       return;
     }
@@ -187,119 +170,13 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
   }
 
   protected async retryCategorization(): Promise<void> {
-    if (!this.retryReceiptId || this.isUploading) {
-      return;
-    }
-
-    this.uploadError = '';
-    this.uploadSuccess = '';
-    this.showFanfare = false;
-    this.isUploading = true;
-    this.uploadStage = 'Försöker kategorisering igen...';
+    await this.upload.retryCategorization();
     this.syncView();
-
-    try {
-      await this.runCategorization(this.retryReceiptId);
-    } finally {
-      this.isUploading = false;
-      this.syncView();
-    }
   }
 
   private async processReceiptFile(file: File): Promise<void> {
-    if (!this.allowedMimeTypes.has(file.type)) {
-      this.uploadError = 'Fel filtyp. Välj en JPEG-, PNG- eller WEBP-bild.';
-      this.syncView();
-      return;
-    }
-
-    if (file.size > this.maxFileSizeBytes) {
-      this.uploadError = 'Filen är för stor. Maxstorlek är 10 MB.';
-      this.syncView();
-      return;
-    }
-
-    this.uploadError = '';
-    this.uploadSuccess = '';
-    this.showFanfare = false;
-    this.canRetryCategorization = false;
-    this.retryReceiptId = null;
-    this.isUploading = true;
-    this.uploadStage = 'Laddar upp bild och läser kvitto...';
-    this.ocrProgress = 0;
+    await this.upload.processReceiptFile(file);
     this.syncView();
-
-    const formData = new FormData();
-    formData.append('receipt', file);
-    let receiptId: string | null = null;
-
-    try {
-      const uploadResponse = await firstValueFrom(
-        this.http.post<{ receipt: { id: string; status: string } }>(
-          '/api/receipts',
-          formData,
-        ),
-      );
-      receiptId = uploadResponse.receipt.id;
-      this.ocrProgress = 100;
-      this.uploadStage = 'OCR klar. Kategoriserar och sparar utgiftsposter...';
-      this.syncView();
-
-      await this.runCategorization(receiptId);
-    } catch (error) {
-      const err = error as { error?: { message?: string } };
-      const isCategorizationFailure = this.canRetryCategorization;
-      if (!isCategorizationFailure) {
-        this.uploadError = err.error?.message ?? 'Uppladdning misslyckades.';
-        this.uploadStage = 'OCR misslyckades.';
-        this.showFanfare = false;
-        this.syncView();
-      }
-      if (receiptId && isCategorizationFailure) {
-        return;
-      }
-    } finally {
-      this.isUploading = false;
-      this.syncView();
-    }
-  }
-
-  private async runCategorization(receiptId: string): Promise<void> {
-    this.uploadStage = 'Kategoriserar och sparar utgiftsposter...';
-    this.syncView();
-    try {
-      const categorizedResponse = await firstValueFrom(
-        this.http.post<{ receipt: { id: string; status: string } }>(
-          `/api/receipts/${receiptId}/categorize`,
-          {},
-        ),
-      );
-
-      this.canRetryCategorization = false;
-      this.retryReceiptId = null;
-      this.uploadSuccess = this.dialogRef
-        ? `Kvitto ${categorizedResponse.receipt.id} är sparat.`
-        : `Kvitto ${categorizedResponse.receipt.id} är sparat. Omdirigerar till dashboard...`;
-      this.uploadStage = 'Inläsning klar.';
-      this.ocrProgress = 100;
-      this.showFanfare = true;
-      this.syncView();
-
-      await this.delay(1200);
-      await this.router.navigate(['/dashboard'], {
-        queryParams: { receiptId: categorizedResponse.receipt.id },
-      });
-      this.dialogRef?.close({ receiptId: categorizedResponse.receipt.id });
-    } catch (error) {
-      const err = error as { error?: { message?: string } };
-      this.uploadError = err.error?.message ?? 'Kategorisering misslyckades.';
-      this.uploadStage = 'Kategorisering misslyckades.';
-      this.showFanfare = false;
-      this.canRetryCategorization = true;
-      this.retryReceiptId = receiptId;
-      this.syncView();
-      throw error;
-    }
   }
 
   private stopCameraStream(): void {
@@ -349,12 +226,6 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
       });
       return fallback;
     }
-  }
-
-  private delay(ms: number): Promise<void> {
-    return new Promise((resolve) => {
-      setTimeout(resolve, ms);
-    });
   }
 
   private syncView(): void {

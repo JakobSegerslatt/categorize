@@ -10,14 +10,14 @@
   }
 
   <app-dashboard-filters
-    [query]="query"
-    (queryChange)="onDashboardQueryChange($event)"
+    [query]="dashboard.query()"
+    (queryChange)="dashboard.onQueryChange($event)"
   />
 
   <mat-tab-group
     class="dashboard-view-tabs"
-    [selectedIndex]="viewTabIndex"
-    (selectedIndexChange)="onViewTabChange($event)"
+    [selectedIndex]="dashboard.viewTabIndex()"
+    (selectedIndexChange)="dashboard.onViewTabChange($event)"
     dynamicHeight="false"
     animationDuration="0ms"
     aria-label="Vy"
@@ -27,7 +27,7 @@
     <mat-tab label="Trend"></mat-tab>
   </mat-tab-group>
 
-  @if (isLoading()) {
+  @if (dashboard.isLoading()) {
     <div class="loading-row">
       <mat-progress-spinner
         mode="indeterminate"
@@ -37,24 +37,24 @@
     </div>
   }
 
-  @if (errorMessage) {
+  @if (dashboard.errorMessage()) {
     <mat-card appearance="outlined" class="error-card">
-      <mat-card-content>{{ errorMessage }}</mat-card-content>
+      <mat-card-content>{{ dashboard.errorMessage() }}</mat-card-content>
     </mat-card>
   }
 
-  @if (!isLoading() && !errorMessage) {
-    @if (dashboardData.length === 0) {
+  @if (!dashboard.isLoading() && !dashboard.errorMessage()) {
+    @if (dashboard.dashboardData().length === 0) {
       <p class="mat-body-medium empty-hint">
         Ingen data för valda filter ännu.
       </p>
     }
 
-    @if (query.view === 'receipt') {
+    @if (dashboard.query().view === 'receipt') {
       <div class="table-wrap">
         <table
           mat-table
-          [dataSource]="receiptDataSource"
+          [dataSource]="dashboard.receiptRows()"
           class="full-width-table"
         >
           <ng-container matColumnDef="merchantName">
@@ -64,13 +64,13 @@
           <ng-container matColumnDef="purchasedAt">
             <th mat-header-cell *matHeaderCellDef>Datum</th>
             <td mat-cell *matCellDef="let row">
-              {{ formatDateStr(row.purchasedAt) }}
+              {{ dashboard.formatDateStr(row.purchasedAt) }}
             </td>
           </ng-container>
           <ng-container matColumnDef="value">
             <th mat-header-cell *matHeaderCellDef class="align-end">Värde</th>
             <td mat-cell *matCellDef="let row" class="align-end">
-              {{ formatValue(row.value) }}
+              {{ dashboard.formatValue(row.value) }}
             </td>
           </ng-container>
           <ng-container matColumnDef="actions">
@@ -79,10 +79,10 @@
               <button
                 mat-stroked-button
                 type="button"
-                (click)="loadReceiptDetails(row.receiptId)"
+                (click)="dashboard.loadReceiptDetails(row.receiptId)"
                 [disabled]="
-                  isReceiptDetailsLoading() &&
-                  selectedReceiptId === row.receiptId
+                  dashboard.selectedReceipt()?.isLoading &&
+                  dashboard.selectedReceipt()?.id === row.receiptId
                 "
               >
                 Visa kvitto
@@ -94,56 +94,45 @@
         </table>
       </div>
 
-      @if (selectedReceiptId) {
-        <app-dashboard-receipt-details
-          [receiptId]="selectedReceiptId"
-          [isLoading]="isReceiptDetailsLoading()"
-          [errorMessage]="receiptDetailsError"
-          [rawOcrText]="selectedReceiptRawOcrText"
-        />
+      @if (dashboard.selectedReceipt(); as selected) {
+        <app-dashboard-receipt-details [receipt]="selected" />
       }
     }
 
-    @if (query.view === 'category') {
-      <div class="table-wrap">
-        <table
-          mat-table
-          [dataSource]="categoryDataSource"
-          class="full-width-table"
-        >
-          <ng-container matColumnDef="displayNameSv">
-            <th mat-header-cell *matHeaderCellDef>Kategori</th>
-            <td mat-cell *matCellDef="let row">{{ row.displayNameSv }}</td>
-          </ng-container>
-          <ng-container matColumnDef="value">
-            <th mat-header-cell *matHeaderCellDef class="align-end">Värde</th>
-            <td mat-cell *matCellDef="let row" class="align-end">
-              {{ formatValue(row.value) }}
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="categoryColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: categoryColumns"></tr>
-        </table>
+    @if (dashboard.query().view === 'category') {
+      <div class="category-chart-wrap">
+        <apx-chart
+          [series]="categoryBarSeries()"
+          [chart]="categoryBarChart()"
+          [plotOptions]="categoryBarPlotOptions()"
+          [dataLabels]="categoryBarDataLabels()"
+          [xaxis]="categoryBarXaxis()"
+          [yaxis]="categoryBarYaxis()"
+          [tooltip]="categoryBarTooltip()"
+          [grid]="categoryBarGrid()"
+        />
       </div>
     }
 
-    @if (query.view === 'trend') {
+    @if (dashboard.query().view === 'trend') {
       <mat-card appearance="outlined" class="trend-card">
         <mat-card-content>
           <div class="trend-chart">
-            @for (bucket of trendBuckets; track bucket.label) {
+            @for (bucket of dashboard.trendBuckets(); track bucket.label) {
               <div class="trend-row">
                 <div class="trend-label">{{ bucket.label }}</div>
                 <div class="trend-bar">
                   <div
                     class="trend-bar__fill"
                     [style.width.%]="
-                      trendMaxValue ? (bucket.value / trendMaxValue) * 100 : 0
+                      dashboard.trendMaxValue()
+                        ? (bucket.value / dashboard.trendMaxValue()) * 100
+                        : 0
                     "
                   ></div>
                 </div>
                 <div class="trend-value align-end">
-                  {{ formatValue(bucket.value) }}
+                  {{ dashboard.formatValue(bucket.value) }}
                 </div>
               </div>
             }

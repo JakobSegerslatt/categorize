@@ -1,31 +1,54 @@
 @if (cameraFlowStarted && isStartingCamera && !isCameraOpen) {
-  <div class="camera-starting">
-    <mat-progress-spinner mode="indeterminate" diameter="40"></mat-progress-spinner>
+  <div class="camera-starting pt-4">
+    <mat-progress-spinner
+      mode="indeterminate"
+      diameter="40"
+    ></mat-progress-spinner>
     <span class="mat-body-medium">Startar kamera...</span>
   </div>
 }
 
-@if (cameraFlowStarted && !isCameraOpen && !isStartingCamera && !isUploading && !uploadSuccess) {
-  <div class="camera-reopen">
-    <button mat-stroked-button type="button" (click)="openCamera()">Öppna kamera igen</button>
+@if (
+  cameraFlowStarted &&
+  !isCameraOpen &&
+  !isStartingCamera &&
+  !upload.isUploading() &&
+  !upload.uploadSuccess()
+) {
+  <div class="camera-reopen flex justify-center mt-4">
+    <button mat-stroked-button type="button" (click)="openCamera()">
+      Öppna kamera igen
+    </button>
   </div>
 }
 
 @if (isCameraOpen) {
-  <mat-card appearance="outlined" class="camera-panel">
-    <mat-card-content>
-      <video
-        #cameraPreview
-        class="camera-preview"
-        playsinline
-        autoplay
-        muted
-      ></video>
-      <div class="camera-panel__actions">
-        <button mat-button type="button" (click)="closeCamera()" [disabled]="isUploading">
+  <mat-card appearance="outlined" class="max-h-full">
+    <mat-card-content class="max-h-full flex flex-col justify-between">
+      <div class="grow shrink">
+        <video
+          #cameraPreview
+          class="camera-preview"
+          playsinline
+          autoplay
+          muted
+        ></video>
+      </div>
+      <div class="camera-panel__actions shrink-0">
+        <button
+          mat-button
+          type="button"
+          (click)="closeCamera()"
+          [disabled]="upload.isUploading()"
+        >
           Avbryt kamera
         </button>
-        <button mat-stroked-button type="button" (click)="captureReceipt()" [disabled]="isUploading">
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="captureReceipt()"
+          [disabled]="upload.isUploading()"
+        >
           Ta bild
         </button>
       </div>
@@ -33,28 +56,36 @@
   </mat-card>
 }
 
-@if (isUploading || uploadStage) {
+@if (upload.isUploading() || upload.uploadStage()) {
   <div class="ocr-progress" aria-live="polite">
-    <p class="mat-body-medium">{{ uploadStage }}</p>
-    <mat-progress-bar mode="determinate" [value]="ocrProgress"></mat-progress-bar>
+    <p class="mat-body-medium">{{ upload.uploadStage() }}</p>
+    <mat-progress-bar
+      mode="determinate"
+      [value]="upload.ocrProgress()"
+    ></mat-progress-bar>
   </div>
 }
 
-@if (uploadSuccess) {
+@if (upload.uploadSuccess()) {
   <div class="success-burst">
-    <p class="mat-body-medium success-text">{{ uploadSuccess }}</p>
-    @if (showFanfare) {
+    <p class="mat-body-medium success-text">{{ upload.uploadSuccess() }}</p>
+    @if (upload.showFanfare()) {
       <app-fanfare />
     }
   </div>
 }
 
-@if (uploadError) {
+@if (upload.uploadError()) {
   <mat-card appearance="outlined" class="error-panel">
     <mat-card-content>
-      <p class="error-text">{{ uploadError }}</p>
-      @if (canRetryCategorization) {
-        <button mat-stroked-button type="button" (click)="retryCategorization()" [disabled]="isUploading">
+      <p class="error-text">{{ upload.uploadError() }}</p>
+      @if (upload.canRetryCategorization()) {
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="retryCategorization()"
+          [disabled]="upload.isUploading()"
+        >
           Försök igen
         </button>
       }

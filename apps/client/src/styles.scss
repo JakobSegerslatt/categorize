@@ -1,5 +1,7 @@
 @use '@angular/material' as mat;
 
+@import './styles.css';
+
 html {
   color-scheme: light;
   @include mat.theme(
@@ -107,6 +109,7 @@ body {
   background: var(--mat-sys-inverse-surface);
   aspect-ratio: 3 / 4;
   object-fit: cover;
+  max-height: 60vh;
 }
 
 /* Fullscreen scan dialog (see ScanReceiptDialogService.panelClass) */

@@ -17,7 +17,7 @@ const EnvSchema = z.object({
   AUTH_DEMO_EMAIL: z.string().email().default('demo@categorize.local'),
   AUTH_DEMO_PASSWORD: z.string().min(6).default('demo123'),
   OPENROUTER_API_KEY: optionalNonEmptyString,
-  OPENROUTER_MODEL: z.string().default('~openai/gpt-mini-latest'),
+  OPENROUTER_MODEL: z.string().default('openrouter/auth'),
   GOOGLE_DOCUMENT_AI_PROJECT_ID: optionalNonEmptyString,
   GOOGLE_DOCUMENT_AI_LOCATION: optionalNonEmptyString,
   GOOGLE_DOCUMENT_AI_PROCESSOR_ID: optionalNonEmptyString,

@@ -1,32 +1,133 @@
 <mat-card appearance="outlined" class="receipt-details-card">
   <mat-card-header>
-    <mat-card-title>Kvitto {{ receiptId }}</mat-card-title>
+    <mat-card-title>
+      @if (
+        receipt.merchantName && !receipt.isLoading && !receipt.errorMessage
+      ) {
+        {{ receipt.merchantName }}
+      } @else {
+        Kvitto {{ receipt.id }}
+      }
+    </mat-card-title>
+    @if (receipt.purchasedAt && !receipt.isLoading && !receipt.errorMessage) {
+      <mat-card-subtitle>{{
+        formatPurchasedAt(receipt.purchasedAt)
+      }}</mat-card-subtitle>
+    }
   </mat-card-header>
   <mat-card-content>
-    @if (isLoading) {
-      <div class="loading-row">
-        <mat-progress-spinner
-          mode="indeterminate"
-          diameter="28"
-        ></mat-progress-spinner>
-        <span>Laddar kvittodetaljer...</span>
-      </div>
-    } @else {
-      @if (errorMessage) {
-        <p class="mat-body-medium error-text">
-          {{ errorMessage }}
-        </p>
+    <div class="pt-2">
+      @if (receipt.isLoading) {
+        <div class="loading-row">
+          <mat-progress-spinner
+            mode="indeterminate"
+            diameter="28"
+          ></mat-progress-spinner>
+          <span>Laddar kvittodetaljer...</span>
+        </div>
       } @else {
-        <mat-form-field appearance="outline" class="ocr-field">
-          <mat-label>Rå OCR-text</mat-label>
-          <textarea
-            matInput
-            [value]="rawOcrText || 'Ingen OCR-text tillgänglig.'"
-            readonly
-            rows="10"
-          ></textarea>
-        </mat-form-field>
+        @if (receipt.errorMessage) {
+          <p class="mat-body-medium error-text">
+            {{ receipt.errorMessage }}
+          </p>
+        } @else {
+          @if (receipt.items.length > 0) {
+            <h3 class="mat-title-medium line-items-heading">Radposter</h3>
+            <div class="table-wrap line-items-table">
+              <table
+                mat-table
+                [dataSource]="receipt.items"
+                class="full-width-table"
+              >
+                <ng-container matColumnDef="name">
+                  <th mat-header-cell *matHeaderCellDef>Namn</th>
+                  <td mat-cell *matCellDef="let row">{{ row.name }}</td>
+                </ng-container>
+                <ng-container matColumnDef="quantity">
+                  <th mat-header-cell *matHeaderCellDef>Antal</th>
+                  <td mat-cell *matCellDef="let row">
+                    {{ formatQuantity(row.quantity) }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="unitPrice">
+                  <th mat-header-cell *matHeaderCellDef class="align-end">
+                    Styckpris
+                  </th>
+                  <td mat-cell *matCellDef="let row" class="align-end">
+                    {{ formatSek(row.unitPrice) }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="totalPrice">
+                  <th mat-header-cell *matHeaderCellDef class="align-end">
+                    Summa
+                  </th>
+                  <td mat-cell *matCellDef="let row" class="align-end">
+                    {{ formatSek(row.totalPrice) }}
+                  </td>
+                </ng-container>
+                <ng-container matColumnDef="categories">
+                  <th mat-header-cell *matHeaderCellDef>Kategorier</th>
+                  <td mat-cell *matCellDef="let row">
+                    {{ formatCategories(row.categories) }}
+                  </td>
+                </ng-container>
+                <tr
+                  mat-header-row
+                  *matHeaderRowDef="lineItemColumns"
+                ></tr>
+                <tr
+                  mat-row
+                  *matRowDef="let row; columns: lineItemColumns"
+                ></tr>
+              </table>
+            </div>
+          } @else {
+            @if (receipt.rawOcrText?.trim()) {
+              <div class="extract-row">
+                <p class="mat-body-medium extract-row__text">
+                  Inga extraherade radposter för detta kvitto ännu.
+                </p>
+                <div class="extract-row__actions">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="extractLineItems()"
+                    [disabled]="receipt.isExtractingLineItems"
+                  >
+                    Extrahera radposter från OCR
+                  </button>
+                  @if (receipt.isExtractingLineItems) {
+                    <mat-progress-spinner
+                      mode="indeterminate"
+                      diameter="24"
+                    ></mat-progress-spinner>
+                  }
+                </div>
+              </div>
+            } @else {
+              <p class="mat-body-medium empty-line-items">
+                Inga extraherade radposter för detta kvitto ännu.
+              </p>
+              <p class="mat-body-medium ocr-missing-hint">
+                OCR-text saknas. Bearbeta kvittot med OCR innan radposter kan
+                extraheras.
+              </p>
+            }
+            @if (receipt.extractLineItemsError) {
+              <p class="mat-body-medium error-text extract-error">
+                {{ receipt.extractLineItemsError }}
+              </p>
+            }
+          }
+
+          <mat-expansion-panel class="ocr-panel">
+            <mat-expansion-panel-header>
+              <mat-panel-title> Visa rå OCR-text </mat-panel-title>
+            </mat-expansion-panel-header>
+            <pre>{{ receipt.rawOcrText }}</pre>
+          </mat-expansion-panel>
+        }
       }
-    }
+    </div>
   </mat-card-content>
 </mat-card>

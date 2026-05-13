@@ -24,20 +24,20 @@ npm install
 cp .env.example .env
 ```
 
-2. Start PostgreSQL:
+1. Start PostgreSQL:
 
 ```bash
 docker compose up -d
 ```
 
-3. Apply migrations + generate client:
+1. Apply migrations + generate client:
 
 ```bash
 npm run db:migrate
 npm run db:generate
 ```
 
-4. Seed Swedish category taxonomy:
+1. Seed Swedish category taxonomy:
 
 ```bash
 npm run db:seed
@@ -118,3 +118,4 @@ Deployment checklist:
   - p95 client OCR latency above UX threshold.
   - frequent client memory/performance issues on large images.
   - need centralized retries/queueing and deterministic OCR output.
+

@@ -1,0 +1,6 @@
+@import 'tailwindcss' source('./app');
+
+/* nx-tailwind-sources:start */
+@source "../../../libs/web/data-access";
+@source "../../../libs/web/feature-dashboard";
+/* nx-tailwind-sources:end */
