@@ -7,19 +7,32 @@ import {
   ElementRef,
   QueryList,
   ViewChildren,
+  afterNextRender,
   inject,
   type OnDestroy,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
-import { firstValueFrom } from 'rxjs';
+import { Router } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatDialogRef } from '@angular/material/dialog';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { Subscription, firstValueFrom } from 'rxjs';
 
 import { FanfareComponent } from '../fanfare/fanfare.component';
 
 @Component({
   selector: 'app-scan-receipt',
-  imports: [CommonModule, FanfareComponent, RouterLink],
+  imports: [
+    CommonModule,
+    FanfareComponent,
+    MatButtonModule,
+    MatCardModule,
+    MatProgressBarModule,
+    MatProgressSpinnerModule,
+  ],
   templateUrl: './scan-receipt.component.html',
+  styleUrl: './scan-receipt.component.scss',
 })
 export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
   @ViewChildren('cameraPreview')
@@ -27,6 +40,7 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
 
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly dialogRef = inject(MatDialogRef<unknown>, { optional: true });
   protected uploadError = '';
   protected uploadSuccess = '';
   protected showFanfare = false;
@@ -36,6 +50,9 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
   protected isCameraOpen = false;
   protected isStartingCamera = false;
   protected canRetryCategorization = false;
+
+  /** Becomes true once the dialog view schedules the initial camera open (avoids a flash of "Öppna kamera igen"). */
+  protected cameraFlowStarted = false;
 
   private readonly allowedMimeTypes = new Set([
     'image/jpeg',
@@ -49,6 +66,13 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
   private cameraPreviewChangesSub?: Subscription;
   private cdr = inject(ChangeDetectorRef);
   private retryReceiptId: string | null = null;
+
+  constructor() {
+    afterNextRender(() => {
+      this.cameraFlowStarted = true;
+      void this.openCamera();
+    });
+  }
 
   ngAfterViewInit(): void {
     this.cameraPreviewChangesSub = this.cameraPreviews.changes.subscribe(() => {
@@ -253,7 +277,9 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
 
       this.canRetryCategorization = false;
       this.retryReceiptId = null;
-      this.uploadSuccess = `Kvitto ${categorizedResponse.receipt.id} är sparat. Omdirigerar till dashboard...`;
+      this.uploadSuccess = this.dialogRef
+        ? `Kvitto ${categorizedResponse.receipt.id} är sparat.`
+        : `Kvitto ${categorizedResponse.receipt.id} är sparat. Omdirigerar till dashboard...`;
       this.uploadStage = 'Inläsning klar.';
       this.ocrProgress = 100;
       this.showFanfare = true;
@@ -263,6 +289,7 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
       await this.router.navigate(['/dashboard'], {
         queryParams: { receiptId: categorizedResponse.receipt.id },
       });
+      this.dialogRef?.close({ receiptId: categorizedResponse.receipt.id });
     } catch (error) {
       const err = error as { error?: { message?: string } };
       this.uploadError = err.error?.message ?? 'Kategorisering misslyckades.';

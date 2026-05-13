@@ -1,24 +1,52 @@
-<main class="app-shell">
-  <h1>Utgiftskategorisering</h1>
-  <p>Logga in för att använda uppladdning och dashboard.</p>
+<div class="page-frame">
+  <mat-card appearance="raised">
+    <mat-card-header>
+      <mat-card-title>Utgiftskategorisering</mat-card-title>
+      <mat-card-subtitle>
+        Logga in för att använda uppladdning och dashboard.
+      </mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form">
+        <mat-form-field appearance="outline">
+          <mat-label>E-post</mat-label>
+          <input
+            matInput
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+          />
+          @if (form.controls.email.invalid && form.controls.email.touched) {
+            <mat-error>Ange en giltig e-postadress.</mat-error>
+          }
+        </mat-form-field>
 
-  <form [formGroup]="form" (ngSubmit)="onSubmit()">
-    <label>
-      E-post
-      <input type="email" formControlName="email" />
-    </label>
+        <mat-form-field appearance="outline">
+          <mat-label>Lösenord</mat-label>
+          <input
+            matInput
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+          @if (form.controls.password.invalid && form.controls.password.touched) {
+            <mat-error>Lösenord krävs (minst 6 tecken).</mat-error>
+          }
+        </mat-form-field>
 
-    <label>
-      Lösenord
-      <input type="password" formControlName="password" />
-    </label>
+        <button
+          mat-flat-button
+          color="primary"
+          type="submit"
+          [disabled]="isLoading() || form.invalid"
+        >
+          {{ isLoading() ? 'Loggar in...' : 'Logga in' }}
+        </button>
+      </form>
 
-    <button type="submit" [disabled]="isLoading() || form.invalid">
-      {{ isLoading() ? 'Loggar in...' : 'Logga in' }}
-    </button>
-  </form>
-
-  @if (errorMessage()) {
-    <p>{{ errorMessage() }}</p>
-  }
-</main>
+      @if (errorMessage()) {
+        <p class="login-error">{{ errorMessage() }}</p>
+      }
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -1,0 +1,38 @@
+.dashboard-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.filter-inline {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.dashboard-toggle-group {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.filter-field {
+  flex: 0 0 auto;
+
+  &--period-month {
+    width: 11.5rem;
+  }
+
+  &--period-year {
+    width: 8rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .filter-field--period-month,
+  .filter-field--period-year {
+    width: 100%;
+    max-width: 18rem;
+  }
+}

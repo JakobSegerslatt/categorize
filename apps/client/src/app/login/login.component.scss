@@ -1,0 +1,17 @@
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.login-form button {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+}
+
+.login-error {
+  margin: 0.75rem 0 0;
+  color: var(--mat-sys-error);
+  font-size: 0.875rem;
+}

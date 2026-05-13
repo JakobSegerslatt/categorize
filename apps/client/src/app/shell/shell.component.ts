@@ -1,36 +1,32 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs/operators';
+import { Component, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { Router, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../auth/auth.service';
+import { ScanReceiptDialogService } from '../scan-receipt/scan-receipt-dialog.service';
 
 @Component({
   selector: 'app-shell',
-  imports: [CommonModule, RouterOutlet, RouterLink],
+  imports: [
+    CommonModule,
+    RouterOutlet,
+    MatCardModule,
+    MatToolbarModule,
+    MatButtonModule,
+  ],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
 })
 export class ShellComponent {
   protected readonly authService = inject(AuthService);
   private readonly router = inject(Router);
-  protected readonly showScanFab = signal(!this.isScanUrl(this.router.url));
+  private readonly scanDialog = inject(ScanReceiptDialogService);
 
-  constructor() {
-    this.router.events
-      .pipe(
-        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
-        takeUntilDestroyed(),
-      )
-      .subscribe(() => {
-        this.showScanFab.set(!this.isScanUrl(this.router.url));
-      });
-  }
-
-  private isScanUrl(url: string): boolean {
-    const path = url.split('?')[0];
-    return path === '/scan';
+  openScanDialog(): void {
+    this.scanDialog.open();
   }
 
   logout(): void {

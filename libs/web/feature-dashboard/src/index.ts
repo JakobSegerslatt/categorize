@@ -1,1 +1,1 @@
-export * from './lib/web-feature-dashboard';
+export * from './lib/dashboard.component';

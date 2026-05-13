@@ -1,48 +1,48 @@
-<p class="scan-nav">
-  <a routerLink="/dashboard">Tillbaka till översikt</a>
-</p>
+@if (cameraFlowStarted && isStartingCamera && !isCameraOpen) {
+  <div class="camera-starting">
+    <mat-progress-spinner mode="indeterminate" diameter="40"></mat-progress-spinner>
+    <span class="mat-body-medium">Startar kamera...</span>
+  </div>
+}
 
-<p>Ladda upp en kvittobild för att skapa och bearbeta ett kvitto.</p>
-
-<div class="camera-actions">
-  <button type="button" (click)="isCameraOpen ? closeCamera() : openCamera()" [disabled]="isUploading || isStartingCamera">
-    @if (isStartingCamera) {
-      Startar kamera...
-    } @else if (isCameraOpen) {
-      Avbryt kamera
-    } @else {
-      Skanna kvitto
-    }
-  </button>
-</div>
+@if (cameraFlowStarted && !isCameraOpen && !isStartingCamera && !isUploading && !uploadSuccess) {
+  <div class="camera-reopen">
+    <button mat-stroked-button type="button" (click)="openCamera()">Öppna kamera igen</button>
+  </div>
+}
 
 @if (isCameraOpen) {
-  <div class="camera-panel">
-    <video
-      #cameraPreview
-      class="camera-preview"
-      playsinline
-      autoplay
-      muted
-    ></video>
-    <div class="camera-panel__actions">
-      <button type="button" (click)="captureReceipt()" [disabled]="isUploading">
-        Ta bild
-      </button>
-    </div>
-  </div>
+  <mat-card appearance="outlined" class="camera-panel">
+    <mat-card-content>
+      <video
+        #cameraPreview
+        class="camera-preview"
+        playsinline
+        autoplay
+        muted
+      ></video>
+      <div class="camera-panel__actions">
+        <button mat-button type="button" (click)="closeCamera()" [disabled]="isUploading">
+          Avbryt kamera
+        </button>
+        <button mat-stroked-button type="button" (click)="captureReceipt()" [disabled]="isUploading">
+          Ta bild
+        </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
 }
 
 @if (isUploading || uploadStage) {
   <div class="ocr-progress" aria-live="polite">
-    <p class="upload-message">{{ uploadStage }}</p>
-    <progress max="100" [value]="ocrProgress"></progress>
+    <p class="mat-body-medium">{{ uploadStage }}</p>
+    <mat-progress-bar mode="determinate" [value]="ocrProgress"></mat-progress-bar>
   </div>
 }
 
 @if (uploadSuccess) {
   <div class="success-burst">
-    <p class="upload-message upload-message--success">{{ uploadSuccess }}</p>
+    <p class="mat-body-medium success-text">{{ uploadSuccess }}</p>
     @if (showFanfare) {
       <app-fanfare />
     }
@@ -50,10 +50,14 @@
 }
 
 @if (uploadError) {
-  <p class="upload-message upload-message--error">{{ uploadError }}</p>
-  @if (canRetryCategorization) {
-    <button type="button" (click)="retryCategorization()" [disabled]="isUploading">
-      Försök igen
-    </button>
-  }
+  <mat-card appearance="outlined" class="error-panel">
+    <mat-card-content>
+      <p class="error-text">{{ uploadError }}</p>
+      @if (canRetryCategorization) {
+        <button mat-stroked-button type="button" (click)="retryCategorization()" [disabled]="isUploading">
+          Försök igen
+        </button>
+      }
+    </mat-card-content>
+  </mat-card>
 }

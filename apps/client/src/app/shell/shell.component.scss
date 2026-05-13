@@ -2,8 +2,36 @@
   display: block;
 }
 
-.app-shell--with-fab {
-  padding-bottom: max(5.5rem, calc(2rem + env(safe-area-inset-bottom, 0px)));
+.shell-root {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+}
+
+.shell-toolbar {
+  border-radius: inherit;
+}
+
+.toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.toolbar-email {
+  font-size: 0.875rem;
+  opacity: 0.95;
+  margin-right: 0.5rem;
+  max-width: min(40vw, 14rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-body {
+  padding: 1rem 1.25rem 1.5rem !important;
+}
+
+.shell-root.app-shell--with-fab .shell-body {
+  padding-bottom: max(5.5rem, calc(1.5rem + env(safe-area-inset-bottom, 0px))) !important;
 }
 
 .scan-fab {
@@ -12,20 +40,7 @@
   bottom: max(1rem, env(safe-area-inset-bottom, 0px));
   right: max(1rem, env(safe-area-inset-right, 0px));
   left: auto;
-  padding: 0.85rem 1.15rem;
-  border-radius: 9999px;
-  font-weight: 600;
-  font-size: 0.95rem;
   text-decoration: none;
-  color: #fff;
-  background: #111827;
-  border: 1px solid #111827;
-  box-shadow: 0 4px 18px rgba(17, 24, 39, 0.35);
-}
-
-.scan-fab:hover {
-  background: #1f2937;
-  border-color: #1f2937;
 }
 
 @media (min-width: 768px) {

@@ -1,15 +1,23 @@
-<main class="app-shell app-shell--with-fab">
-  <div class="shell-header">
-    <h1>Categorize!</h1>
-    <div class="shell-user">
-      <strong>{{ authService.user()?.email }}</strong>
-      <button type="button" (click)="logout()" class="logout-button">
-        Logga ut
-      </button>
-    </div>
-  </div>
-  <router-outlet />
-  @if (showScanFab()) {
-    <a routerLink="/scan" class="scan-fab">Skanna kvitto</a>
-  }
-</main>
+<div class="page-frame">
+  <mat-card class="shell-root app-shell--with-fab" appearance="raised">
+    <mat-toolbar color="primary" class="shell-toolbar">
+      <span>Categorize!</span>
+      <span class="toolbar-spacer"></span>
+      <span class="toolbar-email">{{ authService.user()?.email }}</span>
+      <button mat-button type="button" (click)="logout()">Logga ut</button>
+    </mat-toolbar>
+    <mat-card-content class="shell-body">
+      <router-outlet />
+    </mat-card-content>
+    <button
+      mat-fab
+      extended
+      color="primary"
+      type="button"
+      class="scan-fab"
+      (click)="openScanDialog()"
+    >
+      Skanna kvitto
+    </button>
+  </mat-card>
+</div>

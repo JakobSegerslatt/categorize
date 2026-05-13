@@ -1,0 +1,27 @@
+<mat-form-field
+  appearance="outline"
+  subscriptSizing="dynamic"
+  class="period-field-inner"
+>
+  <mat-label>{{ label }}</mat-label>
+  <input
+    matInput
+    readonly
+    tabindex="-1"
+    [value]="model"
+    [matDatepicker]="datePicker"
+    (click)="datePicker.open()"
+  />
+  <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
+  <mat-datepicker
+    #datePicker
+    [startView]="mode === 'monthly' ? 'year' : 'multi-year'"
+    [startAt]="startAt || model"
+    (monthSelected)="
+      mode === 'monthly' ? onDateSelected($event, datePicker) : null
+    "
+    (yearSelected)="
+      mode === 'yearly' ? onDateSelected($event, datePicker) : null
+    "
+  />
+</mat-form-field>
