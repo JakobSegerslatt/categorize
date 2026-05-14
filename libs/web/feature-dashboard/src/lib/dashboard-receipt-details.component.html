@@ -18,7 +18,7 @@
   <mat-card-content>
     <div class="pt-2">
       @if (receipt.isLoading) {
-        <div class="loading-row">
+        <div class="mt-4 flex items-center gap-3">
           <mat-progress-spinner
             mode="indeterminate"
             diameter="28"
@@ -91,11 +91,13 @@
             </div>
           } @else {
             @if (receipt.rawOcrText?.trim()) {
-              <div class="extract-row">
-                <p class="mat-body-medium extract-row__text">
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-4">
+                <p
+                  class="mat-body-medium m-0 min-w-[min(100%,12rem)] flex-1"
+                >
                   Inga extraherade radposter för detta kvitto ännu.
                 </p>
-                <div class="extract-row__actions">
+                <div class="ml-auto flex shrink-0 items-center gap-3">
                   <button
                     mat-stroked-button
                     type="button"

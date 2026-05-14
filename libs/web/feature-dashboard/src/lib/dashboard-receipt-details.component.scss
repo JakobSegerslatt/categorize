@@ -86,29 +86,6 @@
   margin-bottom: 0.5rem;
 }
 
-.extract-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.extract-row__text {
-  margin: 0;
-  flex: 1 1 auto;
-  min-width: min(100%, 12rem);
-}
-
-.extract-row__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
 .extract-error {
   margin-bottom: 0.75rem;
 }

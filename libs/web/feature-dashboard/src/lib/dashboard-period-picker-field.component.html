@@ -1,23 +1,30 @@
-<div class="period-picker">
+<div class="flex flex-col gap-0.5">
   <!-- <div class="period-picker__label">{{ label }}</div> -->
-  <div class="period-picker__row" role="group" [attr.aria-label]="label">
+  <div
+    class="period-picker__row flex min-h-10 flex-row items-center justify-between gap-1 px-0.5"
+    role="group"
+    [attr.aria-label]="label"
+  >
     <button
       type="button"
       mat-icon-button
-      class="period-picker__btn"
+      class="period-picker__btn shrink-0 grow-0"
       (click)="goPrevious()"
       [disabled]="!canGoPrevious"
       [attr.aria-label]="previousAriaLabel"
     >
       <mat-icon>chevron_left</mat-icon>
     </button>
-    <span class="period-picker__value" aria-live="polite">{{
+    <span
+      class="period-picker__value min-w-0 flex-1 text-center"
+      aria-live="polite"
+      >{{
       displayValue
     }}</span>
     <button
       type="button"
       mat-icon-button
-      class="period-picker__btn"
+      class="period-picker__btn shrink-0 grow-0"
       (click)="goNext()"
       [disabled]="!canGoNext"
       [attr.aria-label]="nextAriaLabel"

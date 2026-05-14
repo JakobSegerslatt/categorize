@@ -1,5 +1,7 @@
 @if (cameraFlowStarted && isStartingCamera && !isCameraOpen) {
-  <div class="camera-starting pt-4">
+  <div
+    class="mt-2 mb-4 flex items-center justify-center gap-3 pt-4"
+  >
     <mat-progress-spinner
       mode="indeterminate"
       diameter="40"
@@ -23,18 +25,18 @@
 }
 
 @if (isCameraOpen) {
-  <mat-card appearance="outlined" class="max-h-full">
-    <mat-card-content class="max-h-full flex flex-col justify-between">
-      <div class="grow shrink">
-        <video
-          #cameraPreview
-          class="camera-preview"
-          playsinline
-          autoplay
-          muted
-        ></video>
-      </div>
-      <div class="camera-panel__actions shrink-0">
+  <mat-card appearance="outlined" class="h-full">
+    <mat-card-content class="h-full flex flex-col justify-between items-center">
+      <video
+        #cameraPreview
+        class="camera-preview grow shrink m-auto"
+        playsinline
+        autoplay
+        muted
+      ></video>
+      <div
+        class="camera-panel__actions mt-3 flex shrink-0 justify-center gap-2"
+      >
         <button
           mat-button
           type="button"

@@ -2,7 +2,7 @@
   <mat-card class="shell-root app-shell--with-fab" appearance="raised">
     <mat-toolbar color="primary" class="shell-toolbar">
       <span>Categorize!</span>
-      <span class="toolbar-spacer"></span>
+      <span class="toolbar-spacer flex-auto"></span>
       <span class="toolbar-email">{{ authService.user()?.email }}</span>
       <button mat-button type="button" (click)="logout()">Logga ut</button>
     </mat-toolbar>
