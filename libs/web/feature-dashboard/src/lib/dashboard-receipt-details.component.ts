@@ -88,6 +88,11 @@ export class DashboardReceiptDetailsComponent {
   }
 
   protected extractLineItems(): void {
+    this.runCategorization();
+  }
+
+  /** POST /categorize — first-time extraction or re-run from header. */
+  protected runCategorization(): void {
     void this.dashboard.extractReceiptLineItems(this.receipt.id);
   }
 }

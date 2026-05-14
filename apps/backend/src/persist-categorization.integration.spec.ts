@@ -5,7 +5,7 @@ import 'dotenv/config';
 
 import type { LlmCategorizationResponseDto } from 'shared-types';
 
-import { persistCategorizedReceipt, TotalMismatchError } from './persist-categorization';
+import { persistCategorizedReceipt } from './persist-categorization';
 import { prisma } from './prisma';
 
 const SHOULD_RUN_INTEGRATION = Boolean(process.env.DATABASE_URL);
@@ -85,8 +85,8 @@ const INT_EMAIL = 'persist-integration@categorize.local';
           unit_price: 45,
           total_price: 45,
           categories: [
-            { key: K_DAIRY, confidence: 0.9 },
-            { key: K_FOOD, confidence: 0.42 },
+            { key: K_DAIRY, svTranslation: 'IT Mejeri', confidence: 0.9 },
+            { key: K_FOOD, svTranslation: 'IT Mat', confidence: 0.42 },
           ],
         },
       ],
@@ -124,7 +124,7 @@ const INT_EMAIL = 'persist-integration@categorize.local';
     }
   });
 
-  it('rolls back and throws when totals exceed tolerance', async () => {
+  it('persists when line sum and header total disagree', async () => {
     const receipt = await prisma.receipt.create({
       data: {
         userId,
@@ -138,7 +138,7 @@ const INT_EMAIL = 'persist-integration@categorize.local';
 
     const categorization: LlmCategorizationResponseDto = {
       receipt: {
-        merchant_name: 'Bad totals',
+        merchant_name: 'Mismatched totals',
         purchase_date: '2026-05-02',
         currency: 'SEK',
         total_amount: 999,
@@ -149,20 +149,21 @@ const INT_EMAIL = 'persist-integration@categorize.local';
           quantity: 1,
           unit_price: 1,
           total_price: 1,
-          categories: [{ key: K_OTHER, confidence: 1 }],
+          categories: [{ key: K_OTHER, svTranslation: 'IT Övrigt', confidence: 1 }],
         },
       ],
     };
 
-    await expect(
-      persistCategorizedReceipt(prisma, { receiptId: receipt.id, userId, categorization })
-    ).rejects.toThrow(TotalMismatchError);
+    await persistCategorizedReceipt(prisma, { receiptId: receipt.id, userId, categorization });
 
-    const still = await prisma.receipt.findUnique({
+    const persisted = await prisma.receipt.findUnique({
       where: { id: receipt.id },
       include: { expenseItems: true },
     });
-    expect(still?.status).not.toBe('categorized');
-    expect(still?.expenseItems ?? []).toHaveLength(0);
+    expect(persisted?.status).toBe('categorized');
+    expect(Number(persisted?.totalAmount)).toBe(999);
+    expect(persisted?.merchantName).toBe('Mismatched totals');
+    expect(persisted?.expenseItems ?? []).toHaveLength(1);
+    expect(Number(persisted?.expenseItems[0]?.totalPrice)).toBe(1);
   });
 });

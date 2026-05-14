@@ -70,7 +70,12 @@ export const receiptCategorizationJsonSchema = {
               properties: {
                 key: {
                   type: 'string',
-                  description: 'Category taxonomy key (e.g. food, beverage).',
+                  description:
+                    'Stable category key (prefer keys from the system taxonomy; invent new slug keys only when needed).',
+                },
+                svTranslation: {
+                  type: 'string',
+                  description: 'Swedish display label for this category key (required for every assignment).',
                 },
                 confidence: {
                   type: 'number',
@@ -79,7 +84,7 @@ export const receiptCategorizationJsonSchema = {
                   description: 'Model confidence for this category.',
                 },
               },
-              required: ['key', 'confidence'],
+              required: ['key', 'svTranslation', 'confidence'],
             },
           },
         },

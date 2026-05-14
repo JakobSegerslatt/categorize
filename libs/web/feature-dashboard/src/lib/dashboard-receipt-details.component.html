@@ -1,18 +1,40 @@
 <mat-card appearance="outlined" class="receipt-details-card">
-  <mat-card-header>
-    <mat-card-title>
-      @if (
-        receipt.merchantName && !receipt.isLoading && !receipt.errorMessage
-      ) {
-        {{ receipt.merchantName }}
-      } @else {
-        Kvitto {{ receipt.id }}
+  <mat-card-header class="receipt-details-card-header">
+    <div class="receipt-details-card-header-main">
+      <mat-card-title>
+        @if (
+          receipt.merchantName && !receipt.isLoading && !receipt.errorMessage
+        ) {
+          {{ receipt.merchantName }}
+        } @else {
+          Kvitto {{ receipt.id }}
+        }
+      </mat-card-title>
+      @if (receipt.purchasedAt && !receipt.isLoading && !receipt.errorMessage) {
+        <mat-card-subtitle>{{
+          formatPurchasedAt(receipt.purchasedAt)
+        }}</mat-card-subtitle>
       }
-    </mat-card-title>
-    @if (receipt.purchasedAt && !receipt.isLoading && !receipt.errorMessage) {
-      <mat-card-subtitle>{{
-        formatPurchasedAt(receipt.purchasedAt)
-      }}</mat-card-subtitle>
+    </div>
+    @if (!receipt.isLoading && !receipt.errorMessage) {
+      <div class="receipt-details-card-header-actions">
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="runCategorization()"
+          [disabled]="
+            !receipt.rawOcrText?.trim() || receipt.isExtractingLineItems
+          "
+        >
+          Kategorisera
+        </button>
+        @if (receipt.isExtractingLineItems) {
+          <mat-progress-spinner
+            mode="indeterminate"
+            diameter="24"
+          ></mat-progress-spinner>
+        }
+      </div>
     }
   </mat-card-header>
   <mat-card-content>
@@ -89,6 +111,11 @@
                 <tr mat-row *matRowDef="let row; columns: lineItemColumns"></tr>
               </table>
             </div>
+            @if (receipt.extractLineItemsError) {
+              <p class="mat-body-medium error-text extract-error">
+                {{ receipt.extractLineItemsError }}
+              </p>
+            }
           } @else {
             @if (receipt.rawOcrText?.trim()) {
               <div class="mb-2 flex flex-wrap items-center justify-between gap-4">

@@ -31,8 +31,17 @@ const structuredResponseFormat = {
   },
 };
 
+export type CategorizationTaxonomyEntry = {
+  key: string;
+  displayNameSv: string;
+  parentKey: string | null;
+};
+
 export interface CategorizationAdapter {
-  categorizeFromOcrText(rawOcrText: string): Promise<LlmCategorizationResponseDto>;
+  categorizeFromOcrText(
+    rawOcrText: string,
+    taxonomy: CategorizationTaxonomyEntry[],
+  ): Promise<LlmCategorizationResponseDto>;
 }
 
 export class CategorizationOutputError extends Error {
@@ -76,10 +85,33 @@ function toOpenRouterErrorMeta(error: unknown): Record<string, unknown> {
   };
 }
 
+function formatTaxonomyForPrompt(taxonomy: CategorizationTaxonomyEntry[]): string {
+  if (taxonomy.length === 0) {
+    return '(No categories are defined yet; invent sensible slug keys and Swedish labels as needed.)';
+  }
+  return taxonomy
+    .map((row) => {
+      const parent =
+        row.parentKey === null ? 'top-level' : `under parent key "${row.parentKey}"`;
+      return `- ${row.key}: ${row.displayNameSv} (${parent})`;
+    })
+    .join('\n');
+}
+
+function buildSystemPrompt(taxonomy: CategorizationTaxonomyEntry[]): string {
+  return [
+    'You categorize Swedish receipt OCR into structured expense data. Infer missing receipt fields reasonably from context.',
+    '',
+    'Known category taxonomy (strongly prefer these keys when they fit the line item; you may invent new ASCII-like slug keys with accurate Swedish labels when nothing fits):',
+    formatTaxonomyForPrompt(taxonomy),
+    '',
+    'For every category on every line item you must output key, svTranslation (Swedish display name), and confidence.',
+  ].join('\n');
+}
+
 function buildUserMessage(rawOcrText: string): string {
   return [
     'Infer merchant, purchase date (YYYY-MM-DD), totals in SEK, and line items from this Swedish receipt OCR.',
-    'Use taxonomy category keys aligned with seeded categories where possible.',
     '',
     rawOcrText.trim(),
   ].join('\n');
@@ -98,7 +130,10 @@ function normalizeMessageContent(content: unknown): unknown {
 export class OpenRouterCategorizationAdapter implements CategorizationAdapter {
   constructor(private readonly config: AppConfig) {}
 
-  async categorizeFromOcrText(rawOcrText: string): Promise<LlmCategorizationResponseDto> {
+  async categorizeFromOcrText(
+    rawOcrText: string,
+    taxonomy: CategorizationTaxonomyEntry[],
+  ): Promise<LlmCategorizationResponseDto> {
     if (!this.config.OPENROUTER_API_KEY) {
       throw new Error('OPENROUTER_API_KEY is not configured');
     }
@@ -118,8 +153,7 @@ export class OpenRouterCategorizationAdapter implements CategorizationAdapter {
           messages: [
             {
               role: 'system',
-              content:
-                'You categorize Swedish receipt OCR into structured expense data. Infer missing fields reasonably from context.',
+              content: buildSystemPrompt(taxonomy),
             },
             { role: 'user', content: buildUserMessage(rawOcrText) },
           ],

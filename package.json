@@ -9,6 +9,8 @@
     "start:api": "nx serve backend",
     "build": "nx run-many -t build --projects=client,backend",
     "lint": "nx run client:lint && nx run backend:eslint:lint",
+    "format": "nx format:write --all",
+    "format:check": "nx format:check --all",
     "test": "nx run-many -t test --projects=client,backend",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",

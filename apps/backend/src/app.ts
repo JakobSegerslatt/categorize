@@ -8,6 +8,7 @@ import { AuthenticatedRequest, requireAuth } from './auth-middleware';
 import {
   CategorizationOutputError,
   CategorizationUnavailableError,
+  CategorizationTaxonomyEntry,
   OpenRouterCategorizationAdapter,
 } from './categorization';
 import { AppConfig } from './config';
@@ -24,7 +25,6 @@ import {
 } from './ocr';
 import {
   persistCategorizedReceipt,
-  TotalMismatchError,
 } from './persist-categorization';
 import { isDatabaseHealthy, prisma } from './prisma';
 
@@ -123,6 +123,22 @@ function jsonReceiptFromPrismaGet(receipt: {
     items: lineItems,
     expenseItems: lineItems,
   };
+}
+
+async function loadCategorizationTaxonomy(): Promise<CategorizationTaxonomyEntry[]> {
+  const rows = await prisma.category.findMany({
+    select: {
+      key: true,
+      displayNameSv: true,
+      parent: { select: { key: true } },
+    },
+    orderBy: [{ parentCategoryId: 'asc' }, { key: 'asc' }],
+  });
+  return rows.map((row) => ({
+    key: row.key,
+    displayNameSv: row.displayNameSv,
+    parentKey: row.parent?.key ?? null,
+  }));
 }
 
 async function fetchReceiptForGetResponse(
@@ -517,10 +533,11 @@ export function createApp(config: AppConfig): express.Express {
         });
 
         try {
-          const categorization =
-            await categorizationAdapter.categorizeFromOcrText(
-              receipt.rawOcrText,
-            );
+          const taxonomy = await loadCategorizationTaxonomy();
+          const categorization = await categorizationAdapter.categorizeFromOcrText(
+            receipt.rawOcrText,
+            taxonomy,
+          );
           logger.info('Ingestion stage completed', {
             stage: 'validation',
             receiptId: receipt.id,
@@ -567,10 +584,6 @@ export function createApp(config: AppConfig): express.Express {
             userId: dbUser.id,
             error: error instanceof Error ? error.message : 'Unknown error',
           });
-          if (error instanceof TotalMismatchError) {
-            res.status(422).json({ message: error.message });
-            return;
-          }
           if (error instanceof CategorizationOutputError) {
             res.status(422).json({ message: error.message });
             return;

@@ -28,6 +28,14 @@ export const CategorizationSchema = z.object({
 });
 export type CategorizationDto = z.infer<typeof CategorizationSchema>;
 
+/** Category assignment shape returned by the LLM (includes Swedish label). */
+export const LlmCategoryAssignmentSchema = z.object({
+  key: z.string().min(1),
+  svTranslation: z.string().min(1),
+  confidence: z.number().min(0).max(1),
+});
+export type LlmCategoryAssignmentDto = z.infer<typeof LlmCategoryAssignmentSchema>;
+
 export const ExpenseItemSchema = z.object({
   id: z.string().min(1).optional(),
   receiptId: z.string().min(1).optional(),
@@ -99,7 +107,7 @@ export const LlmItemSchema = z.object({
   quantity: z.number().positive(),
   unit_price: z.number().nonnegative(),
   total_price: z.number().nonnegative(),
-  categories: z.array(CategorizationSchema).min(1),
+  categories: z.array(LlmCategoryAssignmentSchema).min(1),
 });
 export type LlmItemDto = z.infer<typeof LlmItemSchema>;
 
