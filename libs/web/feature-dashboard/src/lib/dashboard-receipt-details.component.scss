@@ -18,6 +18,70 @@
   margin-bottom: 1rem;
 }
 
+.line-item-name {
+  margin-bottom: 0.25rem;
+}
+
+.line-item-categories {
+  margin-top: 0.375rem;
+}
+
+/* Distinct chip colors (stable per category key via data-tone). */
+.line-item-categories mat-chip.category-chip {
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+
+  .mat-mdc-chip-action-label,
+  .mdc-evolution-chip__text-label {
+    color: inherit !important;
+  }
+
+  &[data-tone='0'] {
+    background-color: #fff3e0 !important;
+    color: #e65100 !important;
+  }
+
+  &[data-tone='1'] {
+    background-color: #e8f5e9 !important;
+    color: #1b5e20 !important;
+  }
+
+  &[data-tone='2'] {
+    background-color: #e3f2fd !important;
+    color: #0d47a1 !important;
+  }
+
+  &[data-tone='3'] {
+    background-color: #f3e5f5 !important;
+    color: #6a1b9a !important;
+  }
+
+  &[data-tone='4'] {
+    background-color: #fce4ec !important;
+    color: #ad1457 !important;
+  }
+
+  &[data-tone='5'] {
+    background-color: #e0f7fa !important;
+    color: #006064 !important;
+  }
+
+  &[data-tone='6'] {
+    background-color: #fff9c4 !important;
+    color: #f57f17 !important;
+  }
+
+  &[data-tone='7'] {
+    background-color: #ede7f6 !important;
+    color: #4527a0 !important;
+  }
+}
+
+.line-item-no-categories {
+  display: inline-block;
+  margin-top: 0.25rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
 .empty-line-items {
   margin-bottom: 0.5rem;
 }

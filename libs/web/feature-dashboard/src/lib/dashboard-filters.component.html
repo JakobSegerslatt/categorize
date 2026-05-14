@@ -1,15 +1,29 @@
 <div class="dashboard-filters">
-  <div class="filter-inline">
-    <mat-button-toggle-group
-      class="dashboard-toggle-group"
-      aria-label="Intervall"
-      hideSingleSelectionIndicator
-      [value]="query.interval"
-      (change)="onIntervalToggle($event)"
+  <div class="flex gap-2">
+    <div class="filter-inline">
+      <mat-button-toggle-group
+        class="dashboard-toggle-group"
+        aria-label="Intervall"
+        hideSingleSelectionIndicator
+        [value]="query.interval"
+        (change)="onIntervalToggle($event)"
+      >
+        <mat-button-toggle value="monthly">Månad</mat-button-toggle>
+        <mat-button-toggle value="yearly">År</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+
+    <div
+      class="filter-field"
+      [class.filter-field--period-month]="query.interval === 'monthly'"
+      [class.filter-field--period-year]="query.interval === 'yearly'"
     >
-      <mat-button-toggle value="monthly">Månad</mat-button-toggle>
-      <mat-button-toggle value="yearly">År</mat-button-toggle>
-    </mat-button-toggle-group>
+      <app-dashboard-period-picker-field
+        [mode]="query.interval"
+        [model]="periodModel"
+        (periodChange)="onPeriodSelected($event)"
+      ></app-dashboard-period-picker-field>
+    </div>
   </div>
 
   <div class="filter-inline">
@@ -23,18 +37,5 @@
       <mat-button-toggle value="amount">Belopp</mat-button-toggle>
       <mat-button-toggle value="percentage">Procent</mat-button-toggle>
     </mat-button-toggle-group>
-  </div>
-
-  <div
-    class="filter-field"
-    [class.filter-field--period-month]="query.interval === 'monthly'"
-    [class.filter-field--period-year]="query.interval === 'yearly'"
-  >
-    <app-dashboard-period-picker-field
-      [mode]="query.interval"
-      [model]="periodModel"
-      [startAt]="periodStartAt"
-      (periodChange)="onPeriodSelected($event)"
-    ></app-dashboard-period-picker-field>
   </div>
 </div>

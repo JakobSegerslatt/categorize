@@ -129,27 +129,30 @@ async function fetchReceiptForGetResponse(
   receiptId: string,
   userId: string,
 ): Promise<Record<string, unknown> | null> {
-  const receipt = await prisma.receipt.findUnique({
-    where: { id: receiptId },
+  const receipt = await prisma.receipt.findFirst({
+    where: { id: receiptId, userId },
+  });
+  if (!receipt) {
+    return null;
+  }
+
+  // Load lines in a separate query so the payload matches dashboard aggregation
+  // (`expenseItem` scoped by `userId`) and nested includes are not tied to `findUnique`.
+  const expenseRows = await prisma.expenseItem.findMany({
+    where: { receiptId: receipt.id, userId },
+    orderBy: { createdAt: 'asc' },
     include: {
-      expenseItems: {
-        orderBy: { createdAt: 'asc' },
+      categories: {
         include: {
-          categories: {
-            include: {
-              category: {
-                select: { key: true, displayNameSv: true },
-              },
-            },
+          category: {
+            select: { key: true, displayNameSv: true },
           },
         },
       },
     },
   });
-  if (!receipt || receipt.userId !== userId) {
-    return null;
-  }
-  return jsonReceiptFromPrismaGet(receipt);
+
+  return jsonReceiptFromPrismaGet({ ...receipt, expenseItems: expenseRows });
 }
 
 export function createApp(config: AppConfig): express.Express {

@@ -1,10 +1,10 @@
 <div class="dashboard-view">
   <h2 class="mat-headline-small dashboard-title">Översikt</h2>
 
-  @if (newReceiptId) {
+  @if (newReceiptId()) {
     <mat-card appearance="outlined" class="new-receipt-banner">
       <mat-card-content>
-        Nytt kvitto bearbetat: <strong>{{ newReceiptId }}</strong>
+        Nytt kvitto bearbetat: <strong>{{ newReceiptId() }}</strong>
       </mat-card-content>
     </mat-card>
   }
@@ -51,52 +51,31 @@
     }
 
     @if (dashboard.query().view === 'receipt') {
-      <div class="table-wrap">
-        <table
-          mat-table
-          [dataSource]="dashboard.receiptRows()"
-          class="full-width-table"
-        >
-          <ng-container matColumnDef="merchantName">
-            <th mat-header-cell *matHeaderCellDef>Butik</th>
-            <td mat-cell *matCellDef="let row">{{ row.merchantName }}</td>
-          </ng-container>
-          <ng-container matColumnDef="purchasedAt">
-            <th mat-header-cell *matHeaderCellDef>Datum</th>
-            <td mat-cell *matCellDef="let row">
-              {{ dashboard.formatDateStr(row.purchasedAt) }}
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="value">
-            <th mat-header-cell *matHeaderCellDef class="align-end">Värde</th>
-            <td mat-cell *matCellDef="let row" class="align-end">
-              {{ dashboard.formatValue(row.value) }}
-            </td>
-          </ng-container>
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef class="align-end">Visa</th>
-            <td mat-cell *matCellDef="let row" class="align-end">
-              <button
-                mat-stroked-button
-                type="button"
-                (click)="dashboard.loadReceiptDetails(row.receiptId)"
-                [disabled]="
-                  dashboard.selectedReceipt()?.isLoading &&
-                  dashboard.selectedReceipt()?.id === row.receiptId
-                "
-              >
-                Visa kvitto
-              </button>
-            </td>
-          </ng-container>
-          <tr mat-header-row *matHeaderRowDef="receiptColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: receiptColumns"></tr>
-        </table>
-      </div>
+      <div class="table-wrap receipt-accordion-wrap">
+        <mat-accordion displayMode="flat" class="receipt-accordion">
+          @for (row of dashboard.receiptRows(); track row.receiptId) {
+            <mat-expansion-panel
+              (opened)="dashboard.loadReceiptDetails(row.receiptId)"
+            >
+              <mat-expansion-panel-header>
+                <mat-panel-title>{{ row.merchantName }}</mat-panel-title>
+                <mat-panel-description>
+                  {{ dashboard.formatDateStr(row.purchasedAt) }}
+                  <span class="receipt-panel-value">
+                    {{ dashboard.formatValue(row.value) }}
+                  </span>
+                </mat-panel-description>
+              </mat-expansion-panel-header>
 
-      @if (dashboard.selectedReceipt(); as selected) {
-        <app-dashboard-receipt-details [receipt]="selected" />
-      }
+              @if (dashboard.selectedReceipt(); as selected) {
+                @if (selected.id === row.receiptId) {
+                  <app-dashboard-receipt-details [receipt]="selected" />
+                }
+              }
+            </mat-expansion-panel>
+          }
+        </mat-accordion>
+      </div>
     }
 
     @if (dashboard.query().view === 'category') {

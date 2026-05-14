@@ -24,3 +24,12 @@
   width: 100%;
   min-height: 400px;
 }
+
+.receipt-accordion-wrap .receipt-accordion {
+  display: block;
+}
+
+.receipt-panel-value {
+  margin-inline-start: 0.5rem;
+  white-space: nowrap;
+}

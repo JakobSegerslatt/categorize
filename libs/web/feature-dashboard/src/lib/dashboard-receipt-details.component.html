@@ -32,7 +32,6 @@
           </p>
         } @else {
           @if (receipt.items.length > 0) {
-            <h3 class="mat-title-medium line-items-heading">Radposter</h3>
             <div class="table-wrap line-items-table">
               <table
                 mat-table
@@ -41,7 +40,28 @@
               >
                 <ng-container matColumnDef="name">
                   <th mat-header-cell *matHeaderCellDef>Namn</th>
-                  <td mat-cell *matCellDef="let row">{{ row.name }}</td>
+                  <td mat-cell *matCellDef="let row">
+                    <div class="line-item-name">{{ row.name }}</div>
+                    @if (row.categories.length > 0) {
+                      <mat-chip-set
+                        class="line-item-categories"
+                        [attr.aria-label]="'Kategorier för ' + row.name"
+                      >
+                        @for (c of row.categories; track c.key) {
+                          <mat-chip
+                            class="category-chip"
+                            [attr.data-tone]="categoryChipToneIndex(c)"
+                            [attr.title]="categoryChipTitle(c)"
+                          >
+                            {{ c.displayNameSv }}
+                          </mat-chip>
+                        }
+                      </mat-chip-set>
+                    } @else {
+                      <span class="line-item-no-categories mat-body-small"
+                        >—</span>
+                    }
+                  </td>
                 </ng-container>
                 <ng-container matColumnDef="quantity">
                   <th mat-header-cell *matHeaderCellDef>Antal</th>
@@ -65,20 +85,8 @@
                     {{ formatSek(row.totalPrice) }}
                   </td>
                 </ng-container>
-                <ng-container matColumnDef="categories">
-                  <th mat-header-cell *matHeaderCellDef>Kategorier</th>
-                  <td mat-cell *matCellDef="let row">
-                    {{ formatCategories(row.categories) }}
-                  </td>
-                </ng-container>
-                <tr
-                  mat-header-row
-                  *matHeaderRowDef="lineItemColumns"
-                ></tr>
-                <tr
-                  mat-row
-                  *matRowDef="let row; columns: lineItemColumns"
-                ></tr>
+                <tr mat-header-row *matHeaderRowDef="lineItemColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: lineItemColumns"></tr>
               </table>
             </div>
           } @else {

@@ -37,11 +37,6 @@ export class DashboardFiltersComponent {
     return new Date(this.query.year, 0, 1);
   }
 
-  protected get periodStartAt(): Date {
-    const month = this.query.month ?? 1;
-    return new Date(this.query.year, month - 1, 1);
-  }
-
   protected onIntervalToggle(ev: MatButtonToggleChange): void {
     const value = ev.value as 'monthly' | 'yearly';
     if (!value || value === this.query.interval) {

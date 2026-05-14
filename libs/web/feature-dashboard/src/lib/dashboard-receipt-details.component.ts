@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, Input, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -25,6 +26,7 @@ import {
     MatInputModule,
     MatProgressSpinnerModule,
     MatExpansionModule,
+    MatChipsModule,
     MatTableModule,
   ],
   templateUrl: './dashboard-receipt-details.component.html',
@@ -43,7 +45,6 @@ export class DashboardReceiptDetailsComponent {
     'quantity',
     'unitPrice',
     'totalPrice',
-    'categories',
   ];
 
   protected formatPurchasedAt(iso: string | null): string {
@@ -68,18 +69,22 @@ export class DashboardReceiptDetailsComponent {
     return value.toLocaleString('sv-SE', { maximumFractionDigits: 3 });
   }
 
-  protected formatCategories(
-    categories: DashboardReceiptExpenseCategorization[],
+  protected categoryChipTitle(
+    c: DashboardReceiptExpenseCategorization,
   ): string {
-    if (!categories.length) {
-      return '—';
+    const pct = Math.round(c.confidence * 100);
+    return `${c.displayNameSv} (${pct} %)`;
+  }
+
+  /** Stable index 0–7 from category key for chip color variants. */
+  protected categoryChipToneIndex(
+    c: DashboardReceiptExpenseCategorization,
+  ): number {
+    let h = 0;
+    for (let i = 0; i < c.key.length; i++) {
+      h = (Math.imul(31, h) + c.key.charCodeAt(i)) | 0;
     }
-    return categories
-      .map((c) => {
-        const pct = Math.round(c.confidence * 100);
-        return `${c.displayNameSv} (${pct} %)`;
-      })
-      .join(', ');
+    return ((h % 8) + 8) % 8;
   }
 
   protected extractLineItems(): void {

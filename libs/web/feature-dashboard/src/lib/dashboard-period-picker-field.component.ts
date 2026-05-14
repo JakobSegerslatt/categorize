@@ -1,106 +1,114 @@
 import {
   Component,
-  Injectable,
   EventEmitter,
-  inject,
   Input,
   Output,
-  SimpleChanges,
-  OnChanges,
 } from '@angular/core';
-import {
-  DateAdapter,
-  MAT_DATE_FORMATS,
-  MatDateFormats,
-  NativeDateAdapter,
-} from '@angular/material/core';
-import {
-  MatDatepicker,
-  MatDatepickerModule,
-} from '@angular/material/datepicker';
-import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 
-const DASHBOARD_PERIOD_DATE_FORMATS: MatDateFormats = {
-  parse: {
-    dateInput: null,
-  },
-  display: {
-    dateInput: 'dashboard-period-input',
-    monthYearLabel: { month: 'short', year: 'numeric' },
-    dateA11yLabel: { year: 'numeric', month: 'long', day: 'numeric' },
-    monthYearA11yLabel: { year: 'numeric', month: 'long' },
-  },
-};
-
-@Injectable()
-class DashboardPeriodDateAdapter extends NativeDateAdapter {
-  private mode: 'monthly' | 'yearly' = 'monthly';
-
-  setMode(mode: 'monthly' | 'yearly'): void {
-    this.mode = mode;
-  }
-
-  override format(date: Date, displayFormat: object): string {
-    if ((displayFormat as unknown) === 'dashboard-period-input') {
-      if (this.mode === 'yearly') {
-        return new Intl.DateTimeFormat(this.locale, { year: 'numeric' }).format(
-          date,
-        );
-      }
-      return new Intl.DateTimeFormat(this.locale, {
-        month: 'long',
-        year: 'numeric',
-      }).format(date);
-    }
-    return super.format(date, displayFormat);
-  }
-}
+const LOCALE = 'sv-SE';
+const MIN_YEAR = 2000;
+const MAX_YEAR = 2100;
 
 @Component({
   selector: 'app-dashboard-period-picker-field',
-  imports: [
-    MatDatepickerModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-  ],
-  providers: [
-    { provide: DateAdapter, useClass: DashboardPeriodDateAdapter },
-    { provide: MAT_DATE_FORMATS, useValue: DASHBOARD_PERIOD_DATE_FORMATS },
-  ],
+  imports: [MatButtonModule, MatIconModule],
   templateUrl: './dashboard-period-picker-field.component.html',
   styleUrl: './dashboard-period-picker-field.scss',
 })
-export class DashboardPeriodPickerFieldComponent implements OnChanges {
+export class DashboardPeriodPickerFieldComponent {
   @Input({ required: true }) mode!: 'monthly' | 'yearly';
   @Input({ required: true }) model!: Date;
-  @Input() startAt: Date | null = null;
   @Output() readonly periodChange = new EventEmitter<Date>();
-
-  private readonly dateAdapter = inject(
-    DateAdapter<Date>,
-  ) as DashboardPeriodDateAdapter;
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['mode']) {
-      this.dateAdapter.setMode(this.mode);
-    }
-  }
 
   protected get label(): string {
     return this.mode === 'monthly' ? 'Månad' : 'År';
   }
 
-  protected onDateSelected(
-    normalized: Date,
-    picker: MatDatepicker<Date>,
-  ): void {
-    picker.close();
-    const year = normalized.getFullYear();
-    const month = normalized.getMonth();
-    if (this.model.getFullYear() === year && this.model.getMonth() === month) {
+  protected get displayValue(): string {
+    if (this.mode === 'yearly') {
+      return new Intl.DateTimeFormat(LOCALE, { year: 'numeric' }).format(
+        this.model,
+      );
+    }
+    return new Intl.DateTimeFormat(LOCALE, {
+      month: 'long',
+      year: 'numeric',
+    }).format(this.model);
+  }
+
+  protected get previousAriaLabel(): string {
+    return this.mode === 'monthly' ? 'Föregående månad' : 'Föregående år';
+  }
+
+  protected get nextAriaLabel(): string {
+    return this.mode === 'monthly' ? 'Nästa månad' : 'Nästa år';
+  }
+
+  protected get canGoPrevious(): boolean {
+    const y = this.model.getFullYear();
+    const m = this.model.getMonth();
+    if (this.mode === 'yearly') {
+      return y > MIN_YEAR;
+    }
+    return y > MIN_YEAR || m > 0;
+  }
+
+  protected get canGoNext(): boolean {
+    const y = this.model.getFullYear();
+    const m = this.model.getMonth();
+    if (this.mode === 'yearly') {
+      return y < MAX_YEAR;
+    }
+    return y < MAX_YEAR || m < 11;
+  }
+
+  protected goPrevious(): void {
+    if (!this.canGoPrevious) {
+      return;
+    }
+    const y = this.model.getFullYear();
+    const m = this.model.getMonth();
+    if (this.mode === 'yearly') {
+      this.emitIfChanged(new Date(y - 1, 0, 1));
+      return;
+    }
+    if (m === 0) {
+      this.emitIfChanged(new Date(y - 1, 11, 1));
+    } else {
+      this.emitIfChanged(new Date(y, m - 1, 1));
+    }
+  }
+
+  protected goNext(): void {
+    if (!this.canGoNext) {
+      return;
+    }
+    const y = this.model.getFullYear();
+    const m = this.model.getMonth();
+    if (this.mode === 'yearly') {
+      this.emitIfChanged(new Date(y + 1, 0, 1));
+      return;
+    }
+    if (m === 11) {
+      this.emitIfChanged(new Date(y + 1, 0, 1));
+    } else {
+      this.emitIfChanged(new Date(y, m + 1, 1));
+    }
+  }
+
+  private emitIfChanged(next: Date): void {
+    const year = next.getFullYear();
+    const month = next.getMonth();
+    if (this.mode === 'monthly') {
+      if (
+        this.model.getFullYear() === year &&
+        this.model.getMonth() === month
+      ) {
+        return;
+      }
+    } else if (this.model.getFullYear() === year) {
       return;
     }
     this.periodChange.emit(new Date(year, month, 1));

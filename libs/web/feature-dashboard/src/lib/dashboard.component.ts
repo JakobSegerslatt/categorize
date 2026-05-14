@@ -1,10 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, type OnInit } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+  type OnInit,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatExpansionModule } from '@angular/material/expansion';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatTableModule } from '@angular/material/table';
 import { MatTabsModule } from '@angular/material/tabs';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import type {
@@ -27,12 +34,11 @@ import { DashboardReceiptDetailsComponent } from './dashboard-receipt-details.co
   selector: 'app-dashboard',
   imports: [
     CommonModule,
-    MatButtonModule,
     MatCardModule,
+    MatExpansionModule,
     DashboardFiltersComponent,
     DashboardReceiptDetailsComponent,
     MatProgressSpinnerModule,
-    MatTableModule,
     MatTabsModule,
     NgApexchartsModule,
   ],
@@ -41,17 +47,13 @@ import { DashboardReceiptDetailsComponent } from './dashboard-receipt-details.co
 })
 export class DashboardComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly dashboard = inject(DashboardStoreService);
 
-  protected readonly newReceiptId =
-    this.route.snapshot.queryParamMap.get('receiptId');
-
-  protected readonly receiptColumns = [
-    'merchantName',
-    'purchasedAt',
-    'value',
-    'actions',
-  ];
+  /** From `?receiptId=` (e.g. after scan); updates when query params change. */
+  protected readonly newReceiptId = signal<string | null>(
+    this.route.snapshot.queryParamMap.get('receiptId'),
+  );
 
   /** Category view: vertical bar chart (categories on X, amount on Y). */
   protected readonly categoryBarSeries = computed((): ApexAxisChartSeries => {
@@ -148,6 +150,11 @@ export class DashboardComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    void this.dashboard.loadDashboard();
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        this.newReceiptId.set(params.get('receiptId'));
+        void this.dashboard.loadDashboard();
+      });
   }
 }

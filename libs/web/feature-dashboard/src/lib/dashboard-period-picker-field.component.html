@@ -1,27 +1,28 @@
-<mat-form-field
-  appearance="outline"
-  subscriptSizing="dynamic"
-  class="period-field-inner"
->
-  <mat-label>{{ label }}</mat-label>
-  <input
-    matInput
-    readonly
-    tabindex="-1"
-    [value]="model"
-    [matDatepicker]="datePicker"
-    (click)="datePicker.open()"
-  />
-  <mat-datepicker-toggle matIconSuffix [for]="datePicker" />
-  <mat-datepicker
-    #datePicker
-    [startView]="mode === 'monthly' ? 'year' : 'multi-year'"
-    [startAt]="startAt || model"
-    (monthSelected)="
-      mode === 'monthly' ? onDateSelected($event, datePicker) : null
-    "
-    (yearSelected)="
-      mode === 'yearly' ? onDateSelected($event, datePicker) : null
-    "
-  />
-</mat-form-field>
+<div class="period-picker">
+  <!-- <div class="period-picker__label">{{ label }}</div> -->
+  <div class="period-picker__row" role="group" [attr.aria-label]="label">
+    <button
+      type="button"
+      mat-icon-button
+      class="period-picker__btn"
+      (click)="goPrevious()"
+      [disabled]="!canGoPrevious"
+      [attr.aria-label]="previousAriaLabel"
+    >
+      <mat-icon>chevron_left</mat-icon>
+    </button>
+    <span class="period-picker__value" aria-live="polite">{{
+      displayValue
+    }}</span>
+    <button
+      type="button"
+      mat-icon-button
+      class="period-picker__btn"
+      (click)="goNext()"
+      [disabled]="!canGoNext"
+      [attr.aria-label]="nextAriaLabel"
+    >
+      <mat-icon>chevron_right</mat-icon>
+    </button>
+  </div>
+</div>
