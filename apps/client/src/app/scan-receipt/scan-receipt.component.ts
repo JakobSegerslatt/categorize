@@ -31,7 +31,6 @@ import { FanfareComponent } from '../fanfare/fanfare.component';
     MatProgressSpinnerModule,
   ],
   templateUrl: './scan-receipt.component.html',
-  styleUrl: './scan-receipt.component.scss',
 })
 export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
   @ViewChildren('cameraPreview')

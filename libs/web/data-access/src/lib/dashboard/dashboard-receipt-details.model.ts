@@ -24,6 +24,8 @@ export type DashboardReceiptExpenseItem = {
  */
 export type DashboardReceiptDetails = {
   id: string;
+  /** True after the first details request for this receipt finished (success or error). */
+  detailsFetchCompleted: boolean;
   merchantName: string | null;
   purchasedAt: string | null;
   rawOcrText: string | null;
@@ -31,8 +33,8 @@ export type DashboardReceiptDetails = {
   items: DashboardReceiptExpenseItem[];
   isLoading: boolean;
   errorMessage: string | null;
-  /** True while POST /categorize runs and receipt is being refetched. */
+  /** True while POST /categorize or POST /ocr (re-OCR) runs and receipt is being refetched. */
   isExtractingLineItems: boolean;
-  /** Error from last line-item extraction attempt (POST categorize). */
+  /** Error from last categorize or re-OCR attempt. */
   extractLineItemsError: string | null;
 };

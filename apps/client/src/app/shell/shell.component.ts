@@ -7,6 +7,7 @@ import { Router, RouterOutlet } from '@angular/router';
 
 import { AuthService } from '../auth/auth.service';
 import { ScanReceiptDialogService } from '../scan-receipt/scan-receipt-dialog.service';
+import { MatIconModule } from '@angular/material/icon';
 
 @Component({
   selector: 'app-shell',
@@ -16,9 +17,9 @@ import { ScanReceiptDialogService } from '../scan-receipt/scan-receipt-dialog.se
     MatCardModule,
     MatToolbarModule,
     MatButtonModule,
+    MatIconModule,
   ],
   templateUrl: './shell.component.html',
-  styleUrl: './shell.component.scss',
 })
 export class ShellComponent {
   protected readonly authService = inject(AuthService);

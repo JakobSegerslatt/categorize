@@ -107,7 +107,7 @@ export const LlmItemSchema = z.object({
   quantity: z.number().positive(),
   unit_price: z.number().nonnegative(),
   total_price: z.number().nonnegative(),
-  categories: z.array(LlmCategoryAssignmentSchema).min(1),
+  categories: z.array(LlmCategoryAssignmentSchema).min(2),
 });
 export type LlmItemDto = z.infer<typeof LlmItemSchema>;
 

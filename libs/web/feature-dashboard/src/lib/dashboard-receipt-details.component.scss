@@ -1,44 +1,3 @@
-.receipt-details-card {
-  margin-top: 1rem;
-}
-
-.receipt-details-card-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-}
-
-.receipt-details-card-header-main {
-  flex: 1;
-  min-width: min(100%, 12rem);
-}
-
-.receipt-details-card-header-actions {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.5rem;
-  margin-left: auto;
-}
-
-.ocr-field {
-  width: 100%;
-}
-
-.error-text {
-  color: var(--mat-sys-error);
-}
-
-.line-items-heading {
-  margin: 0 0 0.5rem;
-}
-
-.line-items-table {
-  margin-bottom: 1rem;
-}
-
 /* Distinct chip colors (stable per category key via data-tone). */
 .line-item-categories mat-chip.category-chip {
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
@@ -87,28 +46,6 @@
     background-color: #ede7f6 !important;
     color: #4527a0 !important;
   }
-}
-
-.line-item-no-categories {
-  display: inline-block;
-  margin-top: 0.25rem;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.empty-line-items {
-  margin-bottom: 0.5rem;
-}
-
-.extract-error {
-  margin-bottom: 0.75rem;
-}
-
-.ocr-missing-hint {
-  margin-bottom: 1rem;
-}
-
-.ocr-panel {
-  margin-top: 0.25rem;
 }
 
 .full-width-table {

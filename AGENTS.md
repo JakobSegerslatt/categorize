@@ -1,5 +1,8 @@
 When doing angular development, you should strive for separation of concern. This mean structuring code into components when appropriate. Code should also strive to live within the appropriate library, keeping the apps as minimal as possible.
 
+Styling
+Use Tailwind CSS when possible.
+
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->
 

@@ -1,6 +1,5 @@
-@import 'tailwindcss' source('./app');
+@import "tailwindcss" source("./app");
 
-/* nx-tailwind-sources:start */
+/* Nx libs with Tailwind classes in templates — extend when you add more */
 @source "../../../libs/web/data-access";
 @source "../../../libs/web/feature-dashboard";
-/* nx-tailwind-sources:end */

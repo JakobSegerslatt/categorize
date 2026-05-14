@@ -15,9 +15,19 @@ export type ExpenseItemWithRelations = {
     category: {
       key: string;
       displayNameSv: string;
+      parent: { key: string; displayNameSv: string } | null;
     };
   }>;
 };
+
+/** Payload for category view: one bar per top-level taxonomy parent, stacked by assigned subcategory. */
+export type DashboardCategoryStackedDto = {
+  shape: 'stacked';
+  parents: Array<{ key: string; displayNameSv: string; value: number }>;
+  series: Array<{ key: string; displayNameSv: string; data: number[] }>;
+};
+
+const TOP_TAXONOMY_PARENT_BARS = 10;
 
 const DashboardRequestQuerySchema = z.object({
   interval: z.enum(['monthly', 'yearly']).optional(),
@@ -75,25 +85,130 @@ export function buildDashboardData(rows: ExpenseItemWithRelations[], query: Dash
   }
 
   if (query.view === 'category') {
-    const byCategory = new Map<string, { key: string; displayNameSv: string; amount: number }>();
+    type SubBucket = { subKey: string; subDisplayNameSv: string; amount: number };
+    type ParentBucket = {
+      parentKey: string;
+      parentDisplayNameSv: string;
+      subs: Map<string, SubBucket>;
+    };
+
+    const byParent = new Map<string, ParentBucket>();
     for (const row of rows) {
       if (row.categories.length === 0) {
         continue;
       }
       const splitAmount = row.totalPrice.toNumber() / row.categories.length;
       for (const link of row.categories) {
-        const existing = byCategory.get(link.category.key);
-        byCategory.set(link.category.key, {
-          key: link.category.key,
-          displayNameSv: link.category.displayNameSv,
-          amount: (existing?.amount ?? 0) + splitAmount,
+        const cat = link.category;
+        const parentKey = cat.parent?.key ?? cat.key;
+        const parentDisplayNameSv = cat.parent?.displayNameSv ?? cat.displayNameSv;
+        const subKey = cat.key;
+        const subDisplayNameSv = cat.displayNameSv;
+
+        let parentBucket = byParent.get(parentKey);
+        if (!parentBucket) {
+          parentBucket = {
+            parentKey,
+            parentDisplayNameSv,
+            subs: new Map(),
+          };
+          byParent.set(parentKey, parentBucket);
+        }
+        const existingSub = parentBucket.subs.get(subKey);
+        const nextSubAmount = (existingSub?.amount ?? 0) + splitAmount;
+        parentBucket.subs.set(subKey, {
+          subKey,
+          subDisplayNameSv,
+          amount: nextSubAmount,
         });
       }
     }
-    return [...byCategory.values()].map((entry) => ({
-      ...entry,
-      value: asModeValue(entry.amount, totalAmount, query.mode),
+
+    if (byParent.size === 0) {
+      return [];
+    }
+
+    const rankedAll = [...byParent.values()]
+      .map((p) => ({
+        bucket: p,
+        parentTotalAmount: [...p.subs.values()].reduce((s, sub) => s + sub.amount, 0),
+      }))
+      .sort((a, b) => b.parentTotalAmount - a.parentTotalAmount);
+
+    let rankedParents: typeof rankedAll;
+    if (rankedAll.length <= TOP_TAXONOMY_PARENT_BARS) {
+      rankedParents = rankedAll;
+    } else {
+      const head = rankedAll.slice(0, TOP_TAXONOMY_PARENT_BARS - 1);
+      const tail = rankedAll.slice(TOP_TAXONOMY_PARENT_BARS - 1);
+      const mergedSubs = new Map<string, SubBucket>();
+      let mergedParentTotal = 0;
+      for (const { bucket } of tail) {
+        mergedParentTotal += [...bucket.subs.values()].reduce((s, sub) => s + sub.amount, 0);
+        for (const sub of bucket.subs.values()) {
+          const prev = mergedSubs.get(sub.subKey);
+          if (prev) {
+            prev.amount += sub.amount;
+            prev.subDisplayNameSv = sub.subDisplayNameSv;
+          } else {
+            mergedSubs.set(sub.subKey, { ...sub });
+          }
+        }
+      }
+      rankedParents = [
+        ...head,
+        {
+          bucket: {
+            parentKey: '__other_parents__',
+            parentDisplayNameSv: 'Övrigt',
+            subs: mergedSubs,
+          },
+          parentTotalAmount: mergedParentTotal,
+        },
+      ];
+    }
+
+    const subTotals = new Map<string, { key: string; displayNameSv: string; amount: number }>();
+    for (const { bucket } of rankedParents) {
+      for (const sub of bucket.subs.values()) {
+        const prev = subTotals.get(sub.subKey);
+        if (prev) {
+          prev.amount += sub.amount;
+          prev.displayNameSv = sub.subDisplayNameSv;
+        } else {
+          subTotals.set(sub.subKey, {
+            key: sub.subKey,
+            displayNameSv: sub.subDisplayNameSv,
+            amount: sub.amount,
+          });
+        }
+      }
+    }
+
+    const seriesMeta = [...subTotals.values()].sort((a, b) => b.amount - a.amount);
+
+    const parents = rankedParents.map(({ bucket, parentTotalAmount }) => ({
+      key: bucket.parentKey,
+      displayNameSv: bucket.parentDisplayNameSv,
+      value: asModeValue(parentTotalAmount, totalAmount, query.mode),
     }));
+
+    const series: DashboardCategoryStackedDto['series'] = seriesMeta.map((meta) => ({
+      key: meta.key,
+      displayNameSv: meta.displayNameSv,
+      data: rankedParents.map(({ bucket }) => {
+        const sub = bucket.subs.get(meta.key);
+        const sliceAmount = sub?.amount ?? 0;
+        return asModeValue(sliceAmount, totalAmount, query.mode);
+      }),
+    }));
+
+    const stacked: DashboardCategoryStackedDto = {
+      shape: 'stacked',
+      parents,
+      series,
+    };
+    return [stacked];
   }
 
   const byBucket = new Map<string, number>();

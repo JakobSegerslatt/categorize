@@ -1,9 +1,7 @@
-<div class="dashboard-view">
-  <h2 class="mat-headline-small dashboard-title">Översikt</h2>
-
+<div>
   @if (newReceiptId()) {
-    <mat-card appearance="outlined" class="new-receipt-banner">
-      <mat-card-content>
+    <mat-card appearance="outlined" class="mb-4">
+      <mat-card-content class="text-(--mat-sys-primary)">
         Nytt kvitto bearbetat: <strong>{{ newReceiptId() }}</strong>
       </mat-card-content>
     </mat-card>
@@ -15,7 +13,7 @@
   />
 
   <mat-tab-group
-    class="dashboard-view-tabs"
+    class="mt-2"
     [selectedIndex]="dashboard.viewTabIndex()"
     (selectedIndexChange)="dashboard.onViewTabChange($event)"
     dynamicHeight="false"
@@ -38,52 +36,40 @@
   }
 
   @if (dashboard.errorMessage()) {
-    <mat-card appearance="outlined" class="error-card">
-      <mat-card-content>{{ dashboard.errorMessage() }}</mat-card-content>
+    <mat-card appearance="outlined">
+      <mat-card-content class="text-(--mat-sys-error)">{{
+        dashboard.errorMessage()
+      }}</mat-card-content>
     </mat-card>
   }
 
   @if (!dashboard.isLoading() && !dashboard.errorMessage()) {
     @if (dashboard.dashboardData().length === 0) {
-      <p class="mat-body-medium empty-hint">
+      <p class="mat-body-medium mt-4 text-(--mat-sys-on-surface-variant)">
         Ingen data för valda filter ännu.
       </p>
     }
 
     @if (dashboard.query().view === 'receipt') {
-      <div class="table-wrap receipt-accordion-wrap">
-        <mat-accordion displayMode="flat" class="receipt-accordion">
-          @for (row of dashboard.receiptRows(); track row.receiptId) {
-            <mat-expansion-panel
-              (opened)="dashboard.loadReceiptDetails(row.receiptId)"
-            >
-              <mat-expansion-panel-header>
-                <mat-panel-title>{{ row.merchantName }}</mat-panel-title>
-                <mat-panel-description>
-                  {{ dashboard.formatDateStr(row.purchasedAt) }}
-                  <span class="receipt-panel-value">
-                    {{ dashboard.formatValue(row.value) }}
-                  </span>
-                </mat-panel-description>
-              </mat-expansion-panel-header>
-
-              @if (dashboard.selectedReceipt(); as selected) {
-                @if (selected.id === row.receiptId) {
-                  <app-dashboard-receipt-details [receipt]="selected" />
-                }
-              }
-            </mat-expansion-panel>
-          }
-        </mat-accordion>
+      <div class="mt-4 flex flex-col gap-4">
+        @for (row of dashboard.receiptRows(); track row.receiptId) {
+          <app-dashboard-receipt-details
+            [receiptId]="row.receiptId"
+            [summaryMerchant]="row.merchantName"
+            [summaryPurchasedAt]="row.purchasedAt"
+            [summaryValue]="row.value"
+          />
+        }
       </div>
     }
 
     @if (dashboard.query().view === 'category') {
-      <div class="category-chart-wrap">
+      <div class="mt-2 min-h-[400px] w-full">
         <apx-chart
           [series]="categoryBarSeries()"
           [chart]="categoryBarChart()"
           [plotOptions]="categoryBarPlotOptions()"
+          [legend]="categoryBarLegend()"
           [dataLabels]="categoryBarDataLabels()"
           [xaxis]="categoryBarXaxis()"
           [yaxis]="categoryBarYaxis()"
@@ -94,11 +80,11 @@
     }
 
     @if (dashboard.query().view === 'trend') {
-      <mat-card appearance="outlined" class="trend-card">
+      <mat-card appearance="outlined" class="mt-4">
         <mat-card-content>
-          <div class="trend-chart">
+          <div class="mt-4">
             @for (bucket of dashboard.trendBuckets(); track bucket.label) {
-              <div class="trend-row">
+              <div class="trend-row my-[0.35rem]">
                 <div class="trend-label">{{ bucket.label }}</div>
                 <div class="trend-bar">
                   <div

@@ -10,7 +10,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
-import { MatExpansionModule } from '@angular/material/expansion';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
 import { NgApexchartsModule } from 'ng-apexcharts';
@@ -19,6 +18,7 @@ import type {
   ApexChart,
   ApexDataLabels,
   ApexGrid,
+  ApexLegend,
   ApexPlotOptions,
   ApexTooltip,
   ApexXAxis,
@@ -35,7 +35,6 @@ import { DashboardReceiptDetailsComponent } from './dashboard-receipt-details.co
   imports: [
     CommonModule,
     MatCardModule,
-    MatExpansionModule,
     DashboardFiltersComponent,
     DashboardReceiptDetailsComponent,
     MatProgressSpinnerModule,
@@ -43,7 +42,6 @@ import { DashboardReceiptDetailsComponent } from './dashboard-receipt-details.co
     NgApexchartsModule,
   ],
   templateUrl: './dashboard.component.html',
-  styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -55,16 +53,23 @@ export class DashboardComponent implements OnInit {
     this.route.snapshot.queryParamMap.get('receiptId'),
   );
 
-  /** Category view: vertical bar chart (categories on X, amount on Y). */
+  /** Category view: stacked vertical bars (taxonomy parent on X, subcategories as stack segments). */
   protected readonly categoryBarSeries = computed((): ApexAxisChartSeries => {
-    const rows = this.dashboard.categoryRows();
-    return [{ name: 'Värde', data: rows.map((r) => r.value) }];
+    const stack = this.dashboard.categoryStackChart();
+    if (!stack) {
+      return [];
+    }
+    return stack.series.map((s) => ({
+      name: s.displayNameSv,
+      data: s.data,
+    }));
   });
 
   protected readonly categoryBarChart = computed(
     (): ApexChart => ({
       type: 'bar',
-      height: 380,
+      height: 420,
+      stacked: true,
       fontFamily: 'inherit',
       foreColor: 'var(--mat-sys-on-surface-variant, #64748b)',
       toolbar: { show: false },
@@ -76,29 +81,28 @@ export class DashboardComponent implements OnInit {
     (): ApexPlotOptions => ({
       bar: {
         horizontal: false,
-        borderRadius: 4,
-        columnWidth: '55%',
+        borderRadius: 2,
+        columnWidth: '58%',
         dataLabels: {
-          position: 'top',
+          position: 'center',
         },
       },
     }),
   );
 
+  protected readonly categoryBarLegend = computed(
+    (): ApexLegend => ({
+      position: 'bottom',
+      horizontalAlign: 'center',
+      fontSize: '12px',
+      offsetY: 4,
+      markers: { size: 10, offsetX: -2 },
+    }),
+  );
+
   protected readonly categoryBarDataLabels = computed((): ApexDataLabels => {
-    const store = this.dashboard;
     return {
-      enabled: true,
-      formatter: (val: string | number | (string | number)[]) => {
-        const num = Array.isArray(val) ? Number(val[0]) : Number(val);
-        return store.formatValue(num);
-      },
-      offsetY: -22,
-      style: {
-        fontSize: '12px',
-        fontWeight: 500,
-        colors: ['var(--mat-sys-on-surface, #1f2937)'],
-      },
+      enabled: false,
     };
   });
 
@@ -111,14 +115,15 @@ export class DashboardComponent implements OnInit {
   );
 
   protected readonly categoryBarXaxis = computed((): ApexXAxis => {
-    const rows = this.dashboard.categoryRows();
+    const stack = this.dashboard.categoryStackChart();
+    const parents = stack?.parents ?? [];
     return {
-      categories: rows.map((r) => r.displayNameSv),
+      categories: parents.map((p) => p.displayNameSv),
       labels: {
         trim: true,
         maxHeight: 120,
         rotate: -35,
-        rotateAlways: rows.length > 6,
+        rotateAlways: parents.length > 6,
       },
     };
   });

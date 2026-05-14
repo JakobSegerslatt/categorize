@@ -1,4 +1,4 @@
-<div class="page-frame">
+<div class="mx-auto my-8 max-w-[720px] px-4">
   <mat-card appearance="raised">
     <mat-card-header>
       <mat-card-title>Utgiftskategorisering</mat-card-title>
@@ -10,7 +10,7 @@
       <form
         [formGroup]="form"
         (ngSubmit)="onSubmit()"
-        class="login-form mt-2 flex flex-col gap-1"
+        class="mt-2 flex flex-col gap-1"
       >
         <mat-form-field appearance="outline">
           <mat-label>E-post</mat-label>
@@ -50,7 +50,9 @@
       </form>
 
       @if (errorMessage()) {
-        <p class="login-error">{{ errorMessage() }}</p>
+        <p class="mt-3 text-sm text-(--mat-sys-error)">
+          {{ errorMessage() }}
+        </p>
       }
     </mat-card-content>
   </mat-card>

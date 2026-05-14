@@ -1,10 +1,21 @@
-import { buildDashboardResponse, parseDashboardRequestQuery } from './dashboard-data';
+import {
+  buildDashboardResponse,
+  parseDashboardRequestQuery,
+  type DashboardCategoryStackedDto,
+} from './dashboard-data';
 
 type FakeRow = {
   id: string;
   totalPrice: { toNumber(): number };
   receipt: { id: string; merchantName: string | null; purchasedAt: Date | null };
-  categories: Array<{ confidence: unknown; category: { key: string; displayNameSv: string } }>;
+  categories: Array<{
+    confidence: unknown;
+    category: {
+      key: string;
+      displayNameSv: string;
+      parent: { key: string; displayNameSv: string } | null;
+    };
+  }>;
 };
 
 function row(
@@ -12,7 +23,11 @@ function row(
   amount: number,
   receiptId: string,
   purchasedAt: string,
-  categories: Array<{ key: string; displayNameSv: string }>
+  categories: Array<{
+    key: string;
+    displayNameSv: string;
+    parent?: { key: string; displayNameSv: string } | null;
+  }>,
 ): FakeRow {
   return {
     id,
@@ -24,7 +39,11 @@ function row(
     },
     categories: categories.map((cat) => ({
       confidence: 1,
-      category: cat,
+      category: {
+        key: cat.key,
+        displayNameSv: cat.displayNameSv,
+        parent: cat.parent ?? null,
+      },
     })),
   };
 }
@@ -73,7 +92,7 @@ describe('dashboard-data', () => {
     expect(payload.currency).toBe('SEK');
   });
 
-  it('returns category percentages summing to ~100', () => {
+  it('returns stacked category chart and slice percentages sum to ~100', () => {
     const query = parseDashboardRequestQuery({
       interval: 'yearly',
       mode: 'percentage',
@@ -81,9 +100,38 @@ describe('dashboard-data', () => {
       year: '2026',
     });
     const payload = buildDashboardResponse(rows, query);
-    const total = (payload.data as Array<{ value: number }>).reduce((sum, entry) => sum + entry.value, 0);
+    expect(payload.data).toHaveLength(1);
+    const stacked = payload.data[0] as DashboardCategoryStackedDto;
+    expect(stacked.shape).toBe('stacked');
+    const total = stacked.series.flatMap((s) => s.data).reduce((sum, v) => sum + v, 0);
     expect(total).toBeGreaterThan(99.9);
     expect(total).toBeLessThan(100.1);
+  });
+
+  it('groups subcategories under taxonomy parent bars', () => {
+    const mixed: FakeRow[] = [
+      row('a', 200, 'rx', '2026-04-01', [
+        {
+          key: 'beer',
+          displayNameSv: 'Öl',
+          parent: { key: 'alcohol', displayNameSv: 'Alkohol' },
+        },
+        { key: 'alcohol', displayNameSv: 'Alkohol', parent: null },
+      ]),
+    ];
+    const query = parseDashboardRequestQuery({
+      interval: 'yearly',
+      mode: 'amount',
+      view: 'category',
+      year: '2026',
+    });
+    const stacked = buildDashboardResponse(mixed, query).data[0] as DashboardCategoryStackedDto;
+    expect(stacked.parents).toHaveLength(1);
+    expect(stacked.parents[0].displayNameSv).toBe('Alkohol');
+    const beerSeries = stacked.series.find((s) => s.key === 'beer');
+    const alcoholSeries = stacked.series.find((s) => s.key === 'alcohol');
+    expect(beerSeries?.data[0]).toBe(100);
+    expect(alcoholSeries?.data[0]).toBe(100);
   });
 
   it('returns trend buckets for monthly/yearly intervals', () => {

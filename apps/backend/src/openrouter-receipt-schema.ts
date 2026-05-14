@@ -62,8 +62,8 @@ export const receiptCategorizationJsonSchema = {
           },
           categories: {
             type: 'array',
-            minItems: 1,
-            description: 'At least one category per item with confidence 0–1.',
+            minItems: 2,
+            description: 'At least two categories per item with confidence 0–1.',
             items: {
               type: 'object',
               additionalProperties: false,

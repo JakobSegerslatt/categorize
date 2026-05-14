@@ -149,7 +149,10 @@ const INT_EMAIL = 'persist-integration@categorize.local';
           quantity: 1,
           unit_price: 1,
           total_price: 1,
-          categories: [{ key: K_OTHER, svTranslation: 'IT Övrigt', confidence: 1 }],
+          categories: [
+            { key: K_OTHER, svTranslation: 'IT Övrigt', confidence: 1 },
+            { key: K_FOOD, svTranslation: 'IT Mat', confidence: 0.4 },
+          ],
         },
       ],
     };

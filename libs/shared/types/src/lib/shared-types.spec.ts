@@ -81,12 +81,16 @@ describe('shared-types schemas', () => {
           quantity: 1,
           unit_price: 18.9,
           total_price: 18.9,
-          categories: [{ key: 'food', svTranslation: 'Mat', confidence: 0.98 }],
+          categories: [
+            { key: 'food', svTranslation: 'Mat', confidence: 0.98 },
+            { key: 'dairy', svTranslation: 'Mejeri', confidence: 0.85 },
+          ],
         },
       ],
     });
 
     expect(parsed.receipt.currency).toBe('SEK');
+    expect(parsed.items[0]?.categories).toHaveLength(2);
     expect(parsed.items[0]?.categories[0]?.svTranslation).toBe('Mat');
     expect(() => parseLlmCategorizationResponse({ receipt: {}, items: 'invalid' })).toThrow();
   });

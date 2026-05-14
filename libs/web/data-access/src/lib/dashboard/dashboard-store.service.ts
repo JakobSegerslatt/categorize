@@ -13,10 +13,11 @@ type ReceiptRow = {
   value: number;
 };
 
-type CategoryRow = {
-  key: string;
-  displayNameSv: string;
-  value: number;
+/** Category tab: stacked bars (taxonomy parent) with series = subcategory slices. */
+export type DashboardCategoryStackedChart = {
+  shape: 'stacked';
+  parents: Array<{ key: string; displayNameSv: string; value: number }>;
+  series: Array<{ key: string; displayNameSv: string; data: number[] }>;
 };
 
 type TrendBucket = {
@@ -44,6 +45,14 @@ type ReceiptDetailsApi = {
   }>;
 };
 
+type ReceiptDetailsEntry = {
+  data: ReceiptDetailsApi | null;
+  isLoading: boolean;
+  errorMessage: string | null;
+  isExtractingLineItems: boolean;
+  extractLineItemsError: string | null;
+};
+
 const defaultQuery = (): DashboardQuery => ({
   interval: 'monthly',
   mode: 'amount',
@@ -61,12 +70,9 @@ export class DashboardStoreService {
   private readonly _isLoading = signal(false);
   private readonly _errorMessage = signal<string | null>(null);
 
-  private readonly _selectedReceiptId = signal<string | null>(null);
-  private readonly _selectedReceiptData = signal<ReceiptDetailsApi | null>(null);
-  private readonly _isReceiptDetailsLoading = signal(false);
-  private readonly _receiptDetailsError = signal<string | null>(null);
-  private readonly _isReceiptLineItemsExtracting = signal(false);
-  private readonly _receiptExtractLineItemsError = signal<string | null>(null);
+  private readonly _receiptDetailsById = signal<
+    Map<string, ReceiptDetailsEntry>
+  >(new Map());
 
   private dashboardLoadSeq = 0;
   private dashboardLoadsInFlight = 0;
@@ -76,25 +82,28 @@ export class DashboardStoreService {
   readonly isLoading = this._isLoading.asReadonly();
   readonly errorMessage = this._errorMessage.asReadonly();
 
-  readonly selectedReceipt = computed((): DashboardReceiptDetails | null => {
-    const id = this._selectedReceiptId();
-    if (!id) {
-      return null;
-    }
-    const data = this._selectedReceiptData();
+  /**
+   * Live receipt details for a dashboard row (multiple receipts may be loaded at once).
+   */
+  receiptDetailsFor(receiptId: string): DashboardReceiptDetails {
+    const entry = this._receiptDetailsById().get(receiptId);
+    const data = entry?.data;
+    const detailsFetchCompleted =
+      entry !== undefined && !entry.isLoading;
     return {
-      id,
+      id: receiptId,
+      detailsFetchCompleted,
       merchantName: data?.merchantName ?? null,
       purchasedAt: data?.purchasedAt ?? null,
       rawOcrText: data?.rawOcrText ?? null,
       currency: data?.currency ?? null,
       items: data?.items ?? [],
-      isLoading: this._isReceiptDetailsLoading(),
-      errorMessage: this._receiptDetailsError(),
-      isExtractingLineItems: this._isReceiptLineItemsExtracting(),
-      extractLineItemsError: this._receiptExtractLineItemsError(),
+      isLoading: entry?.isLoading ?? false,
+      errorMessage: entry?.errorMessage ?? null,
+      isExtractingLineItems: entry?.isExtractingLineItems ?? false,
+      extractLineItemsError: entry?.extractLineItemsError ?? null,
     };
-  });
+  }
 
   readonly receiptRows = computed(() => {
     if (this._query().view !== 'receipt') {
@@ -103,11 +112,20 @@ export class DashboardStoreService {
     return this._dashboardData() as ReceiptRow[];
   });
 
-  readonly categoryRows = computed(() => {
+  readonly categoryStackChart = computed((): DashboardCategoryStackedChart | null => {
     if (this._query().view !== 'category') {
-      return [] as CategoryRow[];
+      return null;
     }
-    return this._dashboardData() as CategoryRow[];
+    const data = this._dashboardData();
+    const first = data[0];
+    if (
+      !first ||
+      typeof first !== 'object' ||
+      (first as { shape?: string }).shape !== 'stacked'
+    ) {
+      return null;
+    }
+    return first as DashboardCategoryStackedChart;
   });
 
   readonly trendBuckets = computed(() => {
@@ -228,19 +246,125 @@ export class DashboardStoreService {
     }
   }
 
+  /**
+   * Fetches receipt details once per receipt until data exists without error (or in-flight).
+   * Used when the user opens a line-items or OCR section on a card.
+   */
+  async ensureReceiptDetailsLoaded(receiptId: string): Promise<void> {
+    const entry = this._receiptDetailsById().get(receiptId);
+    if (entry?.isLoading) {
+      return;
+    }
+    if (entry?.data != null && !entry.errorMessage) {
+      return;
+    }
+    await this.loadReceiptDetails(receiptId);
+  }
+
   async loadReceiptDetails(receiptId: string): Promise<void> {
-    this._selectedReceiptId.set(receiptId);
-    this._selectedReceiptData.set(null);
-    this._isReceiptDetailsLoading.set(true);
-    this._receiptDetailsError.set(null);
-    this._receiptExtractLineItemsError.set(null);
+    this._receiptDetailsById.update((map) => {
+      const next = new Map(map);
+      const prev = next.get(receiptId);
+      next.set(receiptId, {
+        data: null,
+        isLoading: true,
+        errorMessage: null,
+        isExtractingLineItems: prev?.isExtractingLineItems ?? false,
+        extractLineItemsError: null,
+      });
+      return next;
+    });
 
     try {
-      this._selectedReceiptData.set(await this.pullReceiptDetails(receiptId));
+      const data = await this.pullReceiptDetails(receiptId);
+      this._receiptDetailsById.update((map) => {
+        const next = new Map(map);
+        const prev = next.get(receiptId);
+        if (!prev?.isLoading) {
+          return map;
+        }
+        next.set(receiptId, {
+          data,
+          isLoading: false,
+          errorMessage: null,
+          isExtractingLineItems: prev.isExtractingLineItems,
+          extractLineItemsError: prev.extractLineItemsError,
+        });
+        return next;
+      });
     } catch {
-      this._receiptDetailsError.set('Kunde inte ladda kvittot.');
-    } finally {
-      this._isReceiptDetailsLoading.set(false);
+      this._receiptDetailsById.update((map) => {
+        const next = new Map(map);
+        const prev = next.get(receiptId);
+        next.set(receiptId, {
+          data: prev?.data ?? null,
+          isLoading: false,
+          errorMessage: 'Kunde inte ladda kvittot.',
+          isExtractingLineItems: prev?.isExtractingLineItems ?? false,
+          extractLineItemsError: prev?.extractLineItemsError ?? null,
+        });
+        return next;
+      });
+    }
+  }
+
+  /**
+   * Re-runs Document AI OCR (POST /receipts/:id/ocr with image), refetches details, and refreshes aggregates.
+   */
+  async reprocessReceiptOcr(receiptId: string, file: File): Promise<void> {
+    const entry = this._receiptDetailsById().get(receiptId);
+    if (entry?.isExtractingLineItems) {
+      return;
+    }
+    this._receiptDetailsById.update((map) => {
+      const next = new Map(map);
+      const prev = next.get(receiptId);
+      next.set(receiptId, {
+        data: prev?.data ?? null,
+        isLoading: prev?.isLoading ?? false,
+        errorMessage: prev?.errorMessage ?? null,
+        isExtractingLineItems: true,
+        extractLineItemsError: null,
+      });
+      return next;
+    });
+
+    const seqAtStart = this.dashboardLoadSeq;
+    const queryAtStart: DashboardQuery = { ...this._query() };
+
+    try {
+      const formData = new FormData();
+      formData.append('receipt', file);
+      await firstValueFrom(
+        this.http.post<unknown>(`/api/receipts/${receiptId}/ocr`, formData),
+      );
+      const fresh = await this.pullReceiptDetails(receiptId);
+      this._receiptDetailsById.update((map) => {
+        const next = new Map(map);
+        const prev = next.get(receiptId);
+        next.set(receiptId, {
+          data: fresh,
+          isLoading: false,
+          errorMessage: prev?.errorMessage ?? null,
+          isExtractingLineItems: false,
+          extractLineItemsError: prev?.extractLineItemsError ?? null,
+        });
+        return next;
+      });
+      void this.refreshDashboardIfUnchangedSince(seqAtStart, queryAtStart);
+    } catch (error: unknown) {
+      this._receiptDetailsById.update((map) => {
+        const next = new Map(map);
+        const prev = next.get(receiptId);
+        next.set(receiptId, {
+          data: prev?.data ?? null,
+          isLoading: prev?.isLoading ?? false,
+          errorMessage: prev?.errorMessage ?? null,
+          isExtractingLineItems: false,
+          extractLineItemsError: this.parseExtractLineItemsError(error),
+        });
+        return next;
+      });
     }
   }
 
@@ -249,14 +373,22 @@ export class DashboardStoreService {
    * and refreshes dashboard aggregates.
    */
   async extractReceiptLineItems(receiptId: string): Promise<void> {
-    if (this._isReceiptLineItemsExtracting()) {
+    const entry = this._receiptDetailsById().get(receiptId);
+    if (entry?.isExtractingLineItems) {
       return;
     }
-    if (this._selectedReceiptId() !== receiptId) {
-      return;
-    }
-    this._isReceiptLineItemsExtracting.set(true);
-    this._receiptExtractLineItemsError.set(null);
+    this._receiptDetailsById.update((map) => {
+      const next = new Map(map);
+      const prev = next.get(receiptId);
+      next.set(receiptId, {
+        data: prev?.data ?? null,
+        isLoading: prev?.isLoading ?? false,
+        errorMessage: prev?.errorMessage ?? null,
+        isExtractingLineItems: true,
+        extractLineItemsError: null,
+      });
+      return next;
+    });
 
     const seqAtExtractStart = this.dashboardLoadSeq;
     const queryAtExtractStart: DashboardQuery = { ...this._query() };
@@ -266,14 +398,32 @@ export class DashboardStoreService {
         this.http.post<unknown>(`/api/receipts/${receiptId}/categorize`, {}),
       );
       const fresh = await this.pullReceiptDetails(receiptId);
-      if (this._selectedReceiptId() === receiptId) {
-        this._selectedReceiptData.set(fresh);
-      }
+      this._receiptDetailsById.update((map) => {
+        const next = new Map(map);
+        const prev = next.get(receiptId);
+        next.set(receiptId, {
+          data: fresh,
+          isLoading: false,
+          errorMessage: prev?.errorMessage ?? null,
+          isExtractingLineItems: false,
+          extractLineItemsError: prev?.extractLineItemsError ?? null,
+        });
+        return next;
+      });
       void this.refreshDashboardIfUnchangedSince(seqAtExtractStart, queryAtExtractStart);
     } catch (error: unknown) {
-      this._receiptExtractLineItemsError.set(this.parseExtractLineItemsError(error));
-    } finally {
-      this._isReceiptLineItemsExtracting.set(false);
+      this._receiptDetailsById.update((map) => {
+        const next = new Map(map);
+        const prev = next.get(receiptId);
+        next.set(receiptId, {
+          data: prev?.data ?? null,
+          isLoading: prev?.isLoading ?? false,
+          errorMessage: prev?.errorMessage ?? null,
+          isExtractingLineItems: false,
+          extractLineItemsError: this.parseExtractLineItemsError(error),
+        });
+        return next;
+      });
     }
   }
 
@@ -344,11 +494,6 @@ export class DashboardStoreService {
   }
 
   private clearReceiptDetails(): void {
-    this._selectedReceiptId.set(null);
-    this._selectedReceiptData.set(null);
-    this._isReceiptDetailsLoading.set(false);
-    this._receiptDetailsError.set(null);
-    this._isReceiptLineItemsExtracting.set(false);
-    this._receiptExtractLineItemsError.set(null);
+    this._receiptDetailsById.set(new Map());
   }
 }

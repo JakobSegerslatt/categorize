@@ -17,7 +17,7 @@
   !upload.isUploading() &&
   !upload.uploadSuccess()
 ) {
-  <div class="camera-reopen flex justify-center mt-4">
+  <div class="my-2 mb-4 flex justify-center">
     <button mat-stroked-button type="button" (click)="openCamera()">
       Öppna kamera igen
     </button>
@@ -29,14 +29,12 @@
     <mat-card-content class="h-full flex flex-col justify-between items-center">
       <video
         #cameraPreview
-        class="camera-preview grow shrink m-auto"
+        class="block max-h-[70vh] max-w-full grow shrink m-auto aspect-[3/4] rounded-lg bg-(--mat-sys-inverse-surface) object-cover"
         playsinline
         autoplay
         muted
       ></video>
-      <div
-        class="camera-panel__actions mt-3 flex shrink-0 justify-center gap-2"
-      >
+      <div class="mt-3 flex shrink-0 justify-center gap-2">
         <button
           mat-button
           type="button"
@@ -59,7 +57,7 @@
 }
 
 @if (upload.isUploading() || upload.uploadStage()) {
-  <div class="ocr-progress" aria-live="polite">
+  <div class="mt-3" aria-live="polite">
     <p class="mat-body-medium">{{ upload.uploadStage() }}</p>
     <mat-progress-bar
       mode="determinate"
@@ -69,8 +67,8 @@
 }
 
 @if (upload.uploadSuccess()) {
-  <div class="success-burst">
-    <p class="mat-body-medium success-text">{{ upload.uploadSuccess() }}</p>
+  <div class="relative mt-2">
+    <p class="mat-body-medium text-(--mat-sys-primary)">{{ upload.uploadSuccess() }}</p>
     @if (upload.showFanfare()) {
       <app-fanfare />
     }
@@ -78,9 +76,9 @@
 }
 
 @if (upload.uploadError()) {
-  <mat-card appearance="outlined" class="error-panel">
+  <mat-card appearance="outlined" class="mt-3">
     <mat-card-content>
-      <p class="error-text">{{ upload.uploadError() }}</p>
+      <p class="mb-3 text-(--mat-sys-error)">{{ upload.uploadError() }}</p>
       @if (upload.canRetryCategorization()) {
         <button
           mat-stroked-button

@@ -1,20 +1,5 @@
-<div
-  class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
->
+<div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
   <div class="flex flex-wrap gap-2">
-    <div class="flex min-w-0 items-center">
-      <mat-button-toggle-group
-        class="min-w-0 flex-initial"
-        aria-label="Intervall"
-        hideSingleSelectionIndicator
-        [value]="query.interval"
-        (change)="onIntervalToggle($event)"
-      >
-        <mat-button-toggle value="monthly">Månad</mat-button-toggle>
-        <mat-button-toggle value="yearly">År</mat-button-toggle>
-      </mat-button-toggle-group>
-    </div>
-
     <div
       class="filter-field shrink-0 grow-0"
       [class.filter-field--period-month]="query.interval === 'monthly'"

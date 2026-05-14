@@ -358,6 +358,149 @@ export function createApp(config: AppConfig): express.Express {
     },
   );
 
+  /**
+   * Re-run Document AI OCR for an existing receipt (multipart body, field `receipt`).
+   * Clears derived receipt header fields and expense rows so the dashboard matches the new OCR text.
+   */
+  app.post(
+    '/api/receipts/:receiptId/ocr',
+    requireAuth(config),
+    upload.single('receipt'),
+    async (req, res, next) => {
+      try {
+        const file = req.file;
+        if (!file) {
+          res.status(400).json({ message: 'Receipt file is required' });
+          return;
+        }
+
+        if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
+          res.status(400).json({
+            message: 'Unsupported file type. Use JPEG, PNG, or WEBP.',
+          });
+          return;
+        }
+
+        const authUser = (req as AuthenticatedRequest).user;
+        if (!authUser?.email) {
+          res.status(401).json({ message: 'Unauthorized' });
+          return;
+        }
+
+        const dbUser = await prisma.user.findUnique({
+          where: { email: authUser.email },
+          select: { id: true },
+        });
+        if (!dbUser) {
+          res.status(401).json({ message: 'Unauthorized' });
+          return;
+        }
+
+        const receipt = await prisma.receipt.findFirst({
+          where: {
+            id: req.params.receiptId,
+            userId: dbUser.id,
+          },
+          select: { id: true },
+        });
+
+        if (!receipt) {
+          res.status(404).json({ message: 'Receipt not found' });
+          return;
+        }
+
+        logger.info('Ingestion stage started', {
+          stage: 'ocr',
+          receiptId: receipt.id,
+          userId: dbUser.id,
+          provider: 'google_document_ai',
+          source: 'receipt_ocr_retry',
+        });
+
+        try {
+          const ocrResult = await ocrAdapter.extractText(
+            file.buffer,
+            file.mimetype,
+          );
+          const metadataJson = JSON.stringify(ocrResult.metadata);
+
+          await prisma.$transaction(async (tx) => {
+            await tx.expenseItem.deleteMany({
+              where: { receiptId: receipt.id, userId: dbUser.id },
+            });
+            await tx.$executeRaw`
+              UPDATE "receipts"
+              SET
+                "status" = 'ocr_done',
+                "imageUrl" = ${file.originalname},
+                "rawOcrText" = ${ocrResult.rawText},
+                "ocrConfidence" = ${ocrResult.confidence},
+                "ocrMetadata" = ${metadataJson}::jsonb,
+                "merchantName" = NULL,
+                "purchasedAt" = NULL,
+                "totalAmount" = NULL
+              WHERE "id" = ${receipt.id}
+            `;
+          });
+
+          const ocrReceipt = await prisma.receipt.findUnique({
+            where: { id: receipt.id },
+            select: {
+              id: true,
+              status: true,
+              rawOcrText: true,
+              updatedAt: true,
+            },
+          });
+          logger.info('Ingestion stage completed', {
+            stage: 'ocr',
+            receiptId: receipt.id,
+            userId: dbUser.id,
+            status: 'ocr_done',
+            provider: 'google_document_ai',
+            source: 'receipt_ocr_retry',
+          });
+
+          res.status(200).json({ receipt: ocrReceipt });
+        } catch (error) {
+          const metadataJson = JSON.stringify({
+            provider: 'google_document_ai',
+            reason:
+              error instanceof Error ? error.message : 'Unknown OCR error',
+          });
+          await prisma.$executeRaw`
+            UPDATE "receipts"
+            SET
+              "status" = 'ocr_failed',
+              "ocrMetadata" = ${metadataJson}::jsonb
+            WHERE "id" = ${receipt.id}
+          `;
+          logger.warn('Ingestion stage failed', {
+            stage: 'ocr',
+            receiptId: receipt.id,
+            userId: dbUser.id,
+            provider: 'google_document_ai',
+            source: 'receipt_ocr_retry',
+            error: error instanceof Error ? error.message : 'Unknown OCR error',
+          });
+          if (error instanceof OcrOutputError) {
+            res.status(422).json({ message: error.message });
+            return;
+          }
+          if (error instanceof OcrUnavailableError) {
+            res
+              .status(502)
+              .json({ message: 'OCR provider unavailable, please retry' });
+            return;
+          }
+          throw error;
+        }
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
   app.patch(
     '/api/receipts/:receiptId/ocr',
     requireAuth(config),
@@ -655,6 +798,12 @@ export function createApp(config: AppConfig): express.Express {
                 select: {
                   key: true,
                   displayNameSv: true,
+                  parent: {
+                    select: {
+                      key: true,
+                      displayNameSv: true,
+                    },
+                  },
                 },
               },
             },

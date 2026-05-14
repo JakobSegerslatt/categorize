@@ -1,23 +1,31 @@
-<div class="page-frame">
-  <mat-card class="shell-root app-shell--with-fab" appearance="raised">
-    <mat-toolbar color="primary" class="shell-toolbar">
-      <span>Categorize!</span>
-      <span class="toolbar-spacer flex-auto"></span>
-      <span class="toolbar-email">{{ authService.user()?.email }}</span>
-      <button mat-button type="button" (click)="logout()">Logga ut</button>
-    </mat-toolbar>
-    <mat-card-content class="shell-body">
+<div
+  class="mx-auto my-8 max-w-[720px] px-4 pb-[max(5.5rem,calc(4.5rem+env(safe-area-inset-bottom,0px)))]"
+>
+  <div class="relative overflow-hidden p-0">
+    <div class="px-5! pt-4! pb-5!">
       <router-outlet />
-    </mat-card-content>
+    </div>
+  </div>
+</div>
+
+<footer
+  class="fixed h-[60px] bottom-0 left-0 right-0 z-50 border-t border-(--mat-sys-outline-variant) bg-(--mat-sys-surface) shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
+>
+  <div
+    class="absolute bottom-0 w-full flex justify-around max-w-[720px] items-center gap-3 px-4 py-3 ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-3"
+  >
+    <span></span>
     <button
-      mat-fab
+      matFab
       extended
       color="primary"
       type="button"
-      class="scan-fab"
       (click)="openScanDialog()"
     >
       Skanna kvitto
     </button>
-  </mat-card>
-</div>
+    <button mat-icon-button type="button" (click)="logout()">
+      <mat-icon>logout</mat-icon>
+    </button>
+  </div>
+</footer>

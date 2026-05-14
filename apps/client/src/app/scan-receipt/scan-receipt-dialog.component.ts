@@ -23,10 +23,5 @@ import { ScanReceiptComponent } from './scan-receipt.component';
       </mat-dialog-actions>
     </div>
   `,
-  styles: `
-    .dialog-hint {
-      margin: 0 0 0.75rem;
-    }
-  `,
 })
 export class ScanReceiptDialogComponent {}
