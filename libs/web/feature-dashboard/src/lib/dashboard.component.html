@@ -53,19 +53,8 @@
     }
 
     @if (dashboard.query().view === 'category') {
-      <div class="mt-2 min-h-[400px] w-full">
-        <apx-chart
-          [series]="categoryBarSeries()"
-          [chart]="categoryBarChart()"
-          [colors]="categoryBarColors()"
-          [plotOptions]="categoryBarPlotOptions()"
-          [legend]="categoryBarLegend()"
-          [dataLabels]="categoryBarDataLabels()"
-          [xaxis]="categoryBarXaxis()"
-          [yaxis]="categoryBarYaxis()"
-          [tooltip]="categoryBarTooltip()"
-          [grid]="categoryBarGrid()"
-        />
+      <div class="mt-4 w-full">
+        <app-dashboard-category-view />
       </div>
     }
 

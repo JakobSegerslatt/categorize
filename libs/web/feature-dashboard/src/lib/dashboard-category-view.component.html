@@ -1,0 +1,104 @@
+@if (stack()) {
+  @if (!atRoot()) {
+    <nav
+      class="category-breadcrumb mb-4 flex flex-wrap items-center gap-1 text-sm"
+      aria-label="Kategorinavigering"
+    >
+      <button
+        type="button"
+        mat-button
+        class="category-breadcrumb__link !min-w-0 !px-2"
+        (click)="navigateToRoot()"
+      >
+        Kategorier
+      </button>
+      @for (crumb of breadcrumbs(); track crumb.key; let i = $index) {
+        <mat-icon
+          class="category-breadcrumb__sep !h-4 !w-4 !text-base mb-2"
+          aria-hidden="true"
+          >chevron_right</mat-icon
+        >
+        @if (i < breadcrumbs().length - 1) {
+          <button
+            type="button"
+            mat-button
+            class="category-breadcrumb__link min-w-0! px-2!"
+            (click)="navigateToCrumb(i)"
+          >
+            {{ crumb.displayNameSv }}
+          </button>
+        } @else {
+          <span class="category-breadcrumb__current px-2 font-medium">{{
+            crumb.displayNameSv
+          }}</span>
+        }
+      }
+    </nav>
+  }
+
+  <div class="category-panel" [@categoryPanel]="drillDepth()">
+    @if (rows().length === 0) {
+      <p
+        class="mat-body-medium text-center py-8 text-(--mat-sys-on-surface-variant)"
+      >
+        Inga kategorier för vald period.
+      </p>
+    } @else {
+      <ul class="category-list m-0 list-none p-0" role="list">
+        @for (row of rows(); track row.key) {
+          <li class="category-list__item">
+            @if (row.hasChildren) {
+              <button
+                type="button"
+                class="category-row"
+                (click)="onRowActivate(row)"
+              >
+                <span
+                  class="category-row__icon"
+                  [attr.data-tone]="toneFor(row.key)"
+                  aria-hidden="true"
+                >
+                  <mat-icon>{{ iconFor(row.key) }}</mat-icon>
+                </span>
+                <span class="category-row__name">{{ row.displayNameSv }}</span>
+                <span class="category-row__bar-wrap">
+                  <span class="category-row__value">{{
+                    formatValue(row.value)
+                  }}</span>
+                  <span class="category-row__bar" aria-hidden="true">
+                    <span
+                      class="category-row__bar-fill"
+                      [style.width.%]="shareOfPeriod(row.value)"
+                    ></span>
+                  </span>
+                </span>
+              </button>
+            } @else {
+              <div class="category-row category-row--static" role="group">
+                <span
+                  class="category-row__icon"
+                  [attr.data-tone]="toneFor(row.key)"
+                  aria-hidden="true"
+                >
+                  <mat-icon>{{ iconFor(row.key) }}</mat-icon>
+                </span>
+                <span class="category-row__name">{{ row.displayNameSv }}</span>
+                <span class="category-row__bar-wrap">
+                  <span class="category-row__value">{{
+                    formatValue(row.value)
+                  }}</span>
+                  <span class="category-row__bar" aria-hidden="true">
+                    <span
+                      class="category-row__bar-fill"
+                      [style.width.%]="shareOfPeriod(row.value)"
+                    ></span>
+                  </span>
+                </span>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+}
