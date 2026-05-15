@@ -7,7 +7,11 @@ import {
 type FakeRow = {
   id: string;
   totalPrice: { toNumber(): number };
-  receipt: { id: string; merchantName: string | null; purchasedAt: Date | null };
+  receipt: {
+    id: string;
+    merchantName: string | null;
+    purchasedAt: Date | null;
+  };
   categories: Array<{
     confidence: unknown;
     category: {
@@ -29,13 +33,14 @@ function row(
     parent?: { key: string; displayNameSv: string } | null;
   }>,
 ): FakeRow {
+  const purchased = new Date(`${purchasedAt}T12:00:00.000Z`);
   return {
     id,
     totalPrice: { toNumber: () => amount },
     receipt: {
       id: receiptId,
       merchantName: `Merchant ${receiptId}`,
-      purchasedAt: new Date(`${purchasedAt}T12:00:00.000Z`),
+      purchasedAt: purchased,
     },
     categories: categories.map((cat) => ({
       confidence: 1,
@@ -90,6 +95,52 @@ describe('dashboard-data', () => {
     expect(payload.mode).toBe('amount');
     expect(payload.data).toHaveLength(2);
     expect(payload.currency).toBe('SEK');
+    const receiptData = payload.data as Array<{ receiptId: string; purchasedAt: string }>;
+    expect(receiptData[0].receiptId).toBe('r2');
+    expect(receiptData[1].receiptId).toBe('r1');
+  });
+
+  it('sorts receipt view by purchase date descending regardless of row order', () => {
+    const query = parseDashboardRequestQuery({
+      interval: 'monthly',
+      mode: 'amount',
+      view: 'receipt',
+      year: '2026',
+      month: '1',
+    });
+    const janRows = [
+      row('1', 10, 'early', '2026-01-02', [{ key: 'food', displayNameSv: 'Mat' }]),
+      row('2', 20, 'late', '2026-01-28', [{ key: 'food', displayNameSv: 'Mat' }]),
+    ];
+    const payload = buildDashboardResponse([janRows[1], janRows[0]], query);
+    const receiptData = payload.data as Array<{ receiptId: string }>;
+    expect(receiptData.map((r) => r.receiptId)).toEqual(['late', 'early']);
+  });
+
+  it('sorts receipts without purchase date after dated receipts', () => {
+    const query = parseDashboardRequestQuery({
+      interval: 'monthly',
+      mode: 'amount',
+      view: 'receipt',
+      year: '2026',
+      month: '1',
+    });
+    const dated = row('1', 10, 'has-date', '2026-01-15', [
+      { key: 'food', displayNameSv: 'Mat' },
+    ]);
+    const noPurchase: FakeRow = {
+      id: '2',
+      totalPrice: { toNumber: () => 5 },
+      receipt: {
+        id: 'no-date',
+        merchantName: 'X',
+        purchasedAt: null,
+      },
+      categories: [],
+    };
+    const payload = buildDashboardResponse([noPurchase, dated], query);
+    const receiptData = payload.data as Array<{ receiptId: string }>;
+    expect(receiptData.map((r) => r.receiptId)).toEqual(['has-date', 'no-date']);
   });
 
   it('returns stacked category chart and slice percentages sum to ~100', () => {

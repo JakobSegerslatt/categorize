@@ -48,10 +48,29 @@
   }
 }
 
-.full-width-table {
-  width: 100%;
+/* Tighter horizontal rhythm on small screens; line items use full card width. */
+.receipt-card {
+  --receipt-card-inline: 0.5rem;
+
+  @media (min-width: 640px) {
+    --receipt-card-inline: 1rem;
+  }
 }
 
-.align-end {
-  text-align: end;
+.receipt-card__header,
+.receipt-card__content {
+  padding-inline: var(--receipt-card-inline) !important;
+}
+
+:host ::ng-deep .receipt-card__content .mat-expansion-panel-body {
+  padding-inline: 0.375rem;
+}
+
+.receipt-line-items {
+  /* Counteract expansion body padding so the list can span nearly full width */
+  margin-inline: -0.125rem;
+}
+
+.receipt-card__delete-item {
+  color: var(--mat-sys-error, #b3261e);
 }

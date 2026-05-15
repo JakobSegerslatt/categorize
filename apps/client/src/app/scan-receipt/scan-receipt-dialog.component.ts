@@ -8,10 +8,10 @@ import { ScanReceiptComponent } from './scan-receipt.component';
   selector: 'app-scan-receipt-dialog',
   imports: [MatDialogModule, MatButtonModule, ScanReceiptComponent],
   template: `
-    <div class="h-full flex flex-col justify-between">
+    <div class="flex h-full min-h-0 flex-col">
       <h2 mat-dialog-title class="m-0 flex-none">Skanna kvitto</h2>
       <mat-dialog-content
-        class="min-h-0 flex-auto overflow-auto pt-1 max-h-full!"
+        class="flex min-h-0 flex-1 flex-col overflow-auto pt-1 max-h-full!"
       >
         <app-scan-receipt />
       </mat-dialog-content>

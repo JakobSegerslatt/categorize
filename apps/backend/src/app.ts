@@ -29,7 +29,12 @@ import {
 import { isDatabaseHealthy, prisma } from './prisma';
 
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
-const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+]);
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_UPLOAD_SIZE_BYTES },
@@ -240,7 +245,7 @@ export function createApp(config: AppConfig): express.Express {
 
         if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
           res.status(400).json({
-            message: 'Unsupported file type. Use JPEG, PNG, or WEBP.',
+            message: 'Unsupported file type. Use JPEG, PNG, WEBP, or PDF.',
           });
           return;
         }
@@ -376,7 +381,7 @@ export function createApp(config: AppConfig): express.Express {
 
         if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
           res.status(400).json({
-            message: 'Unsupported file type. Use JPEG, PNG, or WEBP.',
+            message: 'Unsupported file type. Use JPEG, PNG, WEBP, or PDF.',
           });
           return;
         }
@@ -617,6 +622,50 @@ export function createApp(config: AppConfig): express.Express {
         res.status(200).json({
           receipt: payload,
         });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  app.delete(
+    '/api/receipts/:receiptId',
+    requireAuth(config),
+    async (req, res, next) => {
+      try {
+        const authUser = (req as AuthenticatedRequest).user;
+        if (!authUser?.email) {
+          res.status(401).json({ message: 'Unauthorized' });
+          return;
+        }
+
+        const dbUser = await prisma.user.findUnique({
+          where: { email: authUser.email },
+          select: { id: true },
+        });
+        if (!dbUser) {
+          res.status(401).json({ message: 'Unknown user' });
+          return;
+        }
+
+        const result = await prisma.receipt.deleteMany({
+          where: {
+            id: req.params.receiptId,
+            userId: dbUser.id,
+          },
+        });
+
+        if (result.count === 0) {
+          res.status(404).json({ message: 'Receipt not found' });
+          return;
+        }
+
+        logger.info('Receipt deleted', {
+          receiptId: req.params.receiptId,
+          userId: dbUser.id,
+        });
+
+        res.status(204).send();
       } catch (error) {
         next(error);
       }

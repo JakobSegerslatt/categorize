@@ -56,6 +56,13 @@ function asModeValue(value: number, total: number, mode: DashboardMode): number 
   return round2((value / total) * 100);
 }
 
+/** Sort key for purchase date (latest first). Missing purchase date sorts last. */
+const NO_PURCHASE_SORT_MS = Number.NEGATIVE_INFINITY;
+
+function receiptSortKeyMs(receipt: ExpenseItemWithRelations['receipt']): number {
+  return receipt.purchasedAt?.getTime() ?? NO_PURCHASE_SORT_MS;
+}
+
 function formatTrendLabel(date: Date, interval: DashboardQueryDto['interval']): string {
   if (interval === 'yearly') {
     return `${date.getUTCFullYear()}`;
@@ -67,7 +74,14 @@ export function buildDashboardData(rows: ExpenseItemWithRelations[], query: Dash
   const totalAmount = rows.reduce((sum, row) => sum + row.totalPrice.toNumber(), 0);
 
   if (query.view === 'receipt') {
-    const byReceipt = new Map<string, { receiptId: string; merchantName: string; purchasedAt: string; amount: number }>();
+    type ReceiptAgg = {
+      receiptId: string;
+      merchantName: string;
+      purchasedAt: string;
+      amount: number;
+      sortKeyMs: number;
+    };
+    const byReceipt = new Map<string, ReceiptAgg>();
     for (const row of rows) {
       const existing = byReceipt.get(row.receipt.id);
       const nextAmount = (existing?.amount ?? 0) + row.totalPrice.toNumber();
@@ -76,12 +90,15 @@ export function buildDashboardData(rows: ExpenseItemWithRelations[], query: Dash
         merchantName: row.receipt.merchantName ?? 'Unknown',
         purchasedAt: row.receipt.purchasedAt?.toISOString() ?? '',
         amount: nextAmount,
+        sortKeyMs: receiptSortKeyMs(row.receipt),
       });
     }
-    return [...byReceipt.values()].map((entry) => ({
-      ...entry,
-      value: asModeValue(entry.amount, totalAmount, query.mode),
-    }));
+    return [...byReceipt.values()]
+      .sort((a, b) => b.sortKeyMs - a.sortKeyMs)
+      .map(({ sortKeyMs: _sortKeyMs, ...entry }) => ({
+        ...entry,
+        value: asModeValue(entry.amount, totalAmount, query.mode),
+      }));
   }
 
   if (query.view === 'category') {

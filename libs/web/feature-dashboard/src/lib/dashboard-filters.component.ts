@@ -58,6 +58,14 @@ export class DashboardFiltersComponent {
     this.queryChange.emit(next);
   }
 
+  protected onViewToggle(ev: MatButtonToggleChange): void {
+    const value = ev.value as DashboardQuery['view'];
+    if (!value || value === this.query.view || value === 'trend') {
+      return;
+    }
+    this.queryChange.emit({ ...this.query, view: value });
+  }
+
   protected onModeToggle(ev: MatButtonToggleChange): void {
     const value = ev.value as 'amount' | 'percentage';
     if (!value || value === this.query.mode) {

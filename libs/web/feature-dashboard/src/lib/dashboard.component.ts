@@ -11,7 +11,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatTabsModule } from '@angular/material/tabs';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import type {
   ApexAxisChartSeries,
@@ -28,7 +27,7 @@ import type {
 import { DashboardStoreService } from 'web-data-access';
 
 import { DashboardFiltersComponent } from './dashboard-filters.component';
-import { DashboardReceiptDetailsComponent } from './dashboard-receipt-details.component';
+import { ReceiptCardComponent } from './receipt-card.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -36,9 +35,8 @@ import { DashboardReceiptDetailsComponent } from './dashboard-receipt-details.co
     CommonModule,
     MatCardModule,
     DashboardFiltersComponent,
-    DashboardReceiptDetailsComponent,
+    ReceiptCardComponent,
     MatProgressSpinnerModule,
-    MatTabsModule,
     NgApexchartsModule,
   ],
   templateUrl: './dashboard.component.html',
@@ -76,6 +74,18 @@ export class DashboardComponent implements OnInit {
       zoom: { enabled: false },
     }),
   );
+
+  /** Theme-aligned palette for stacked category bars (cycles if more series). */
+  protected readonly categoryBarColors = computed((): string[] => [
+    'var(--mat-sys-primary)',
+    'var(--mat-sys-tertiary)',
+    'var(--mat-sys-primary-container)',
+    'var(--mat-sys-tertiary-container)',
+    'var(--mat-sys-secondary)',
+    'var(--mat-sys-secondary-container)',
+    'color-mix(in srgb, var(--mat-sys-primary) 65%, var(--mat-sys-tertiary) 35%)',
+    'color-mix(in srgb, var(--mat-sys-tertiary) 55%, var(--mat-sys-primary) 45%)',
+  ]);
 
   protected readonly categoryBarPlotOptions = computed(
     (): ApexPlotOptions => ({
@@ -159,6 +169,35 @@ export class DashboardComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
         this.newReceiptId.set(params.get('receiptId'));
+        const yearStr = params.get('year');
+        const monthStr = params.get('month');
+        const q = this.dashboard.query();
+        if (yearStr) {
+          const year = Number.parseInt(yearStr, 10);
+          const month = monthStr
+            ? Number.parseInt(monthStr, 10)
+            : q.month ?? new Date().getUTCMonth() + 1;
+          if (
+            Number.isFinite(year) &&
+            year >= 2000 &&
+            year <= 2100 &&
+            Number.isFinite(month) &&
+            month >= 1 &&
+            month <= 12
+          ) {
+            const samePeriod =
+              q.year === year &&
+              (q.interval !== 'monthly' || q.month === month);
+            if (!samePeriod) {
+              this.dashboard.onQueryChange({
+                ...q,
+                year,
+                ...(q.interval === 'monthly' ? { month } : {}),
+              });
+              return;
+            }
+          }
+        }
         void this.dashboard.loadDashboard();
       });
   }

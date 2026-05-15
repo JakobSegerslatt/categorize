@@ -4,6 +4,30 @@ import { Router } from '@angular/router';
 import { MatDialogRef } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 
+const RECEIPT_ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'application/pdf',
+]);
+
+function inferReceiptMimeTypeFromName(fileName: string): string {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith('.pdf')) {
+    return 'application/pdf';
+  }
+  if (lower.endsWith('.png')) {
+    return 'image/png';
+  }
+  if (lower.endsWith('.webp')) {
+    return 'image/webp';
+  }
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+    return 'image/jpeg';
+  }
+  return '';
+}
+
 @Injectable()
 export class ScanReceiptUploadStore {
   private readonly http = inject(HttpClient);
@@ -41,15 +65,24 @@ export class ScanReceiptUploadStore {
   }
 
   async processReceiptFile(file: File): Promise<void> {
-    const allowedMimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
-    const maxFileSizeBytes = 10 * 1024 * 1024;
+    const resolvedMime =
+      file.type.trim() || inferReceiptMimeTypeFromName(file.name);
 
-    if (!allowedMimeTypes.has(file.type)) {
-      this._uploadError.set('Fel filtyp. Välj en JPEG-, PNG- eller WEBP-bild.');
+    if (!RECEIPT_ALLOWED_MIME_TYPES.has(resolvedMime)) {
+      this._uploadError.set(
+        'Fel filtyp. Välj en JPEG-, PNG-, WEBP-bild eller PDF.',
+      );
       return;
     }
 
-    if (file.size > maxFileSizeBytes) {
+    const fileToUpload =
+      file.type.trim() === resolvedMime
+        ? file
+        : new File([file], file.name, { type: resolvedMime });
+
+    const maxFileSizeBytes = 10 * 1024 * 1024;
+
+    if (fileToUpload.size > maxFileSizeBytes) {
       this._uploadError.set('Filen är för stor. Maxstorlek är 10 MB.');
       return;
     }
@@ -60,11 +93,11 @@ export class ScanReceiptUploadStore {
     this._canRetryCategorization.set(false);
     this._retryReceiptId.set(null);
     this._isUploading.set(true);
-    this._uploadStage.set('Laddar upp bild och läser kvitto...');
+    this._uploadStage.set('Laddar upp fil och läser kvitto...');
     this._ocrProgress.set(0);
 
     const formData = new FormData();
-    formData.append('receipt', file);
+    formData.append('receipt', fileToUpload);
     let receiptId: string | null = null;
 
     try {
@@ -76,14 +109,18 @@ export class ScanReceiptUploadStore {
       );
       receiptId = uploadResponse.receipt.id;
       this._ocrProgress.set(100);
-      this._uploadStage.set('OCR klar. Kategoriserar och sparar utgiftsposter...');
+      this._uploadStage.set(
+        'OCR klar. Kategoriserar och sparar utgiftsposter...',
+      );
 
       await this.runCategorization(receiptId);
     } catch (error) {
       const err = error as { error?: { message?: string } };
       const isCategorizationFailure = this._canRetryCategorization();
       if (!isCategorizationFailure) {
-        this._uploadError.set(err.error?.message ?? 'Uppladdning misslyckades.');
+        this._uploadError.set(
+          err.error?.message ?? 'Uppladdning misslyckades.',
+        );
         this._uploadStage.set('OCR misslyckades.');
         this._showFanfare.set(false);
       }
@@ -118,31 +155,47 @@ export class ScanReceiptUploadStore {
     this._uploadStage.set('Kategoriserar och sparar utgiftsposter...');
     try {
       const categorizedResponse = await firstValueFrom(
-        this.http.post<{ receipt: { id: string; status: string } }>(
-          `/api/receipts/${receiptId}/categorize`,
-          {},
-        ),
+        this.http.post<{
+          receipt: {
+            id: string;
+            status: string;
+            purchasedAt?: string | null;
+          };
+        }>(`/api/receipts/${receiptId}/categorize`, {}),
       );
 
       this._canRetryCategorization.set(false);
       this._retryReceiptId.set(null);
       this._uploadSuccess.set(
         this.dialogRef
-          ? `Kvitto ${categorizedResponse.receipt.id} är sparat.`
-          : `Kvitto ${categorizedResponse.receipt.id} är sparat. Omdirigerar till dashboard...`,
+          ? `Kategorisering färdig!`
+          : `Kategorisering färdig! Omdirigerar till dashboard...`,
       );
       this._uploadStage.set('Inläsning klar.');
       this._ocrProgress.set(100);
       this._showFanfare.set(true);
 
-      await this.delay(1200);
+      await this.delay(3000);
+      const { id: savedId, purchasedAt: purchasedAtIso } =
+        categorizedResponse.receipt;
+      let year = new Date().getUTCFullYear();
+      let month = new Date().getUTCMonth() + 1;
+      if (typeof purchasedAtIso === 'string' && purchasedAtIso.trim()) {
+        const d = new Date(purchasedAtIso);
+        if (!Number.isNaN(d.getTime())) {
+          year = d.getUTCFullYear();
+          month = d.getUTCMonth() + 1;
+        }
+      }
       await this.router.navigate(['/dashboard'], {
-        queryParams: { receiptId: categorizedResponse.receipt.id },
+        queryParams: { receiptId: savedId, year, month },
       });
-      this.dialogRef?.close({ receiptId: categorizedResponse.receipt.id });
+      this.dialogRef?.close({ receiptId: savedId });
     } catch (error) {
       const err = error as { error?: { message?: string } };
-      this._uploadError.set(err.error?.message ?? 'Kategorisering misslyckades.');
+      this._uploadError.set(
+        err.error?.message ?? 'Kategorisering misslyckades.',
+      );
       this._uploadStage.set('Kategorisering misslyckades.');
       this._showFanfare.set(false);
       this._canRetryCategorization.set(true);

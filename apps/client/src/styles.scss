@@ -8,8 +8,8 @@ html {
     (
       color: (
         theme-type: light,
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: mat.$yellow-palette,
+        tertiary: mat.$orange-palette,
       ),
       typography: Roboto,
       density: 0,
@@ -23,9 +23,16 @@ html {
 
 body {
   margin: 0;
+  min-height: 100dvh;
   font-family: Roboto, 'Helvetica Neue', sans-serif;
-  background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--mat-sys-primary) 12%, var(--mat-sys-surface-container-low)) 0%,
+    color-mix(in srgb, var(--mat-sys-tertiary) 8%, var(--mat-sys-surface-container-low)) 42%,
+    var(--mat-sys-surface-container-low) 72%
+  );
+  background-attachment: fixed;
 }
 
 .full-width-table {
@@ -49,7 +56,11 @@ body {
 
 .trend-bar {
   height: 0.5rem;
-  background: var(--mat-sys-surface-container-highest);
+  background: color-mix(
+    in srgb,
+    var(--mat-sys-primary) 14%,
+    var(--mat-sys-surface-container-highest)
+  );
   border-radius: 999px;
   overflow: hidden;
 }
@@ -98,4 +109,9 @@ body {
 .cdk-global-overlay-wrapper:has(.scan-receipt-dialog-panel) {
   align-items: stretch;
   justify-content: stretch;
+}
+
+/** Login: accent stripe uses theme primary (see login template). */
+.app-login-card.mat-mdc-card {
+  border-top: 4px solid var(--mat-sys-primary);
 }

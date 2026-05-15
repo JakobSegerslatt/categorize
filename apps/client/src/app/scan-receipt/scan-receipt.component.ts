@@ -5,6 +5,7 @@ import {
   Component,
   ElementRef,
   QueryList,
+  ViewChild,
   ViewChildren,
   afterNextRender,
   inject,
@@ -22,6 +23,7 @@ import { FanfareComponent } from '../fanfare/fanfare.component';
 @Component({
   selector: 'app-scan-receipt',
   providers: [ScanReceiptUploadStore],
+  host: { class: 'flex min-h-0 flex-1 flex-col self-stretch' },
   imports: [
     CommonModule,
     FanfareComponent,
@@ -33,6 +35,9 @@ import { FanfareComponent } from '../fanfare/fanfare.component';
   templateUrl: './scan-receipt.component.html',
 })
 export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
+  @ViewChild('manualFileInput')
+  private readonly manualFileInput?: ElementRef<HTMLInputElement>;
+
   @ViewChildren('cameraPreview')
   private readonly cameraPreviews!: QueryList<ElementRef<HTMLVideoElement>>;
 
@@ -126,6 +131,26 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
     this.syncView();
   }
 
+  protected openManualUpload(): void {
+    if (this.upload.isUploading()) {
+      return;
+    }
+    this.upload.clearUploadMessages();
+    this.cancelCameraFlow();
+    this.manualFileInput?.nativeElement.click();
+    this.syncView();
+  }
+
+  protected onManualFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+    if (!file || this.upload.isUploading()) {
+      return;
+    }
+    void this.processReceiptFile(file);
+  }
+
   protected async captureReceipt(): Promise<void> {
     const video = this.cameraPreviewRef?.nativeElement;
     if (!video || !this.isCameraOpen) {
@@ -176,6 +201,14 @@ export class ScanReceiptComponent implements OnDestroy, AfterViewInit {
   private async processReceiptFile(file: File): Promise<void> {
     await this.upload.processReceiptFile(file);
     this.syncView();
+  }
+
+  /** Stops the camera and supersedes any in-flight `openCamera` so the UI does not stay stuck on "starting". */
+  private cancelCameraFlow(): void {
+    this.cameraStartRequestId++;
+    this.isCameraOpen = false;
+    this.isStartingCamera = false;
+    this.stopCameraStream();
   }
 
   private stopCameraStream(): void {

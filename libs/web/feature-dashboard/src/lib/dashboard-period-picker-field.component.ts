@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { CapitalizePipe } from 'web-ui';
 
 const LOCALE = 'sv-SE';
 const MIN_YEAR = 2000;
@@ -13,7 +14,7 @@ const MAX_YEAR = 2100;
 
 @Component({
   selector: 'app-dashboard-period-picker-field',
-  imports: [MatButtonModule, MatIconModule],
+  imports: [CapitalizePipe, MatButtonModule, MatIconModule],
   templateUrl: './dashboard-period-picker-field.component.html',
   styleUrl: './dashboard-period-picker-field.scss',
 })

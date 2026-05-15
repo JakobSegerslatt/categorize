@@ -12,19 +12,6 @@
     (queryChange)="dashboard.onQueryChange($event)"
   />
 
-  <mat-tab-group
-    class="mt-2"
-    [selectedIndex]="dashboard.viewTabIndex()"
-    (selectedIndexChange)="dashboard.onViewTabChange($event)"
-    dynamicHeight="false"
-    animationDuration="0ms"
-    aria-label="Vy"
-  >
-    <mat-tab label="Kvitto"></mat-tab>
-    <mat-tab label="Kategori"></mat-tab>
-    <mat-tab label="Trend"></mat-tab>
-  </mat-tab-group>
-
   @if (dashboard.isLoading()) {
     <div class="mt-4 flex items-center gap-3">
       <mat-progress-spinner
@@ -45,15 +32,17 @@
 
   @if (!dashboard.isLoading() && !dashboard.errorMessage()) {
     @if (dashboard.dashboardData().length === 0) {
-      <p class="mat-body-medium mt-4 text-(--mat-sys-on-surface-variant)">
-        Ingen data för valda filter ännu.
+      <p
+        class="mat-body-medium text-center mt-8 text-(--mat-sys-on-surface-variant)"
+      >
+        Ingen data för valda filter.
       </p>
     }
 
     @if (dashboard.query().view === 'receipt') {
       <div class="mt-4 flex flex-col gap-4">
         @for (row of dashboard.receiptRows(); track row.receiptId) {
-          <app-dashboard-receipt-details
+          <app-receipt-card
             [receiptId]="row.receiptId"
             [summaryMerchant]="row.merchantName"
             [summaryPurchasedAt]="row.purchasedAt"
@@ -68,6 +57,7 @@
         <apx-chart
           [series]="categoryBarSeries()"
           [chart]="categoryBarChart()"
+          [colors]="categoryBarColors()"
           [plotOptions]="categoryBarPlotOptions()"
           [legend]="categoryBarLegend()"
           [dataLabels]="categoryBarDataLabels()"

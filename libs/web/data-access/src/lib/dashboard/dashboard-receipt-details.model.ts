@@ -20,6 +20,28 @@ export type DashboardReceiptExpenseItem = {
 };
 
 /**
+ * Categories to show on a line item: drops a category when the same key appears on a
+ * strict majority of the other lines on the receipt (so a broad tag repeated everywhere
+ * does not drown out more specific labels).
+ */
+export function visibleReceiptLineItemCategories(
+  item: DashboardReceiptExpenseItem,
+  allItems: DashboardReceiptExpenseItem[],
+): DashboardReceiptExpenseCategorization[] {
+  const others = allItems.filter((i) => i.id !== item.id);
+  const n = others.length;
+  if (n === 0) {
+    return item.categories;
+  }
+  return item.categories.filter((c) => {
+    const countOnOthers = others.filter((o) =>
+      o.categories.some((oc) => oc.key === c.key),
+    ).length;
+    return countOnOthers * 2 <= n;
+  });
+}
+
+/**
  * Receipt details panel state: identity, loaded fields, and request status.
  */
 export type DashboardReceiptDetails = {
@@ -37,4 +59,8 @@ export type DashboardReceiptDetails = {
   isExtractingLineItems: boolean;
   /** Error from last categorize or re-OCR attempt. */
   extractLineItemsError: string | null;
+  /** True while DELETE /receipts/:id is in flight. */
+  isDeleting: boolean;
+  /** Error from last delete attempt. */
+  deleteError: string | null;
 };

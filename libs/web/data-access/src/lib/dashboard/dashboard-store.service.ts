@@ -51,6 +51,8 @@ type ReceiptDetailsEntry = {
   errorMessage: string | null;
   isExtractingLineItems: boolean;
   extractLineItemsError: string | null;
+  isDeleting: boolean;
+  deleteError: string | null;
 };
 
 const defaultQuery = (): DashboardQuery => ({
@@ -102,6 +104,8 @@ export class DashboardStoreService {
       errorMessage: entry?.errorMessage ?? null,
       isExtractingLineItems: entry?.isExtractingLineItems ?? false,
       extractLineItemsError: entry?.extractLineItemsError ?? null,
+      isDeleting: entry?.isDeleting ?? false,
+      deleteError: entry?.deleteError ?? null,
     };
   }
 
@@ -147,19 +151,6 @@ export class DashboardStoreService {
       return 0;
     }
     return Math.max(...values);
-  });
-
-  readonly viewTabIndex = computed(() => {
-    switch (this._query().view) {
-      case 'receipt':
-        return 0;
-      case 'category':
-        return 1;
-      case 'trend':
-        return 2;
-      default:
-        return 0;
-    }
   });
 
   async loadDashboard(): Promise<void> {
@@ -213,19 +204,6 @@ export class DashboardStoreService {
     void this.loadDashboard();
   }
 
-  onViewTabChange(index: number): void {
-    const viewByIndex: Array<DashboardQuery['view']> = [
-      'receipt',
-      'category',
-      'trend',
-    ];
-    const view = viewByIndex[index];
-    if (!view || view === this._query().view) {
-      return;
-    }
-    this.onQueryChange({ ...this._query(), view });
-  }
-
   /** Amount mode: whole SEK (no öre). Percentage mode: one decimal + %. */
   formatValue(value: number): string {
     if (this._query().mode === 'percentage') {
@@ -271,6 +249,8 @@ export class DashboardStoreService {
         errorMessage: null,
         isExtractingLineItems: prev?.isExtractingLineItems ?? false,
         extractLineItemsError: null,
+        isDeleting: prev?.isDeleting ?? false,
+        deleteError: prev?.deleteError ?? null,
       });
       return next;
     });
@@ -289,6 +269,8 @@ export class DashboardStoreService {
           errorMessage: null,
           isExtractingLineItems: prev.isExtractingLineItems,
           extractLineItemsError: prev.extractLineItemsError,
+          isDeleting: prev.isDeleting,
+          deleteError: prev.deleteError,
         });
         return next;
       });
@@ -302,6 +284,8 @@ export class DashboardStoreService {
           errorMessage: 'Kunde inte ladda kvittot.',
           isExtractingLineItems: prev?.isExtractingLineItems ?? false,
           extractLineItemsError: prev?.extractLineItemsError ?? null,
+          isDeleting: prev?.isDeleting ?? false,
+          deleteError: prev?.deleteError ?? null,
         });
         return next;
       });
@@ -313,7 +297,7 @@ export class DashboardStoreService {
    */
   async reprocessReceiptOcr(receiptId: string, file: File): Promise<void> {
     const entry = this._receiptDetailsById().get(receiptId);
-    if (entry?.isExtractingLineItems) {
+    if (entry?.isExtractingLineItems || entry?.isDeleting) {
       return;
     }
     this._receiptDetailsById.update((map) => {
@@ -325,6 +309,8 @@ export class DashboardStoreService {
         errorMessage: prev?.errorMessage ?? null,
         isExtractingLineItems: true,
         extractLineItemsError: null,
+        isDeleting: prev?.isDeleting ?? false,
+        deleteError: prev?.deleteError ?? null,
       });
       return next;
     });
@@ -348,6 +334,8 @@ export class DashboardStoreService {
           errorMessage: prev?.errorMessage ?? null,
           isExtractingLineItems: false,
           extractLineItemsError: prev?.extractLineItemsError ?? null,
+          isDeleting: prev?.isDeleting ?? false,
+          deleteError: prev?.deleteError ?? null,
         });
         return next;
       });
@@ -362,6 +350,8 @@ export class DashboardStoreService {
           errorMessage: prev?.errorMessage ?? null,
           isExtractingLineItems: false,
           extractLineItemsError: this.parseExtractLineItemsError(error),
+          isDeleting: prev?.isDeleting ?? false,
+          deleteError: prev?.deleteError ?? null,
         });
         return next;
       });
@@ -374,7 +364,7 @@ export class DashboardStoreService {
    */
   async extractReceiptLineItems(receiptId: string): Promise<void> {
     const entry = this._receiptDetailsById().get(receiptId);
-    if (entry?.isExtractingLineItems) {
+    if (entry?.isExtractingLineItems || entry?.isDeleting) {
       return;
     }
     this._receiptDetailsById.update((map) => {
@@ -386,6 +376,8 @@ export class DashboardStoreService {
         errorMessage: prev?.errorMessage ?? null,
         isExtractingLineItems: true,
         extractLineItemsError: null,
+        isDeleting: prev?.isDeleting ?? false,
+        deleteError: prev?.deleteError ?? null,
       });
       return next;
     });
@@ -407,6 +399,8 @@ export class DashboardStoreService {
           errorMessage: prev?.errorMessage ?? null,
           isExtractingLineItems: false,
           extractLineItemsError: prev?.extractLineItemsError ?? null,
+          isDeleting: prev?.isDeleting ?? false,
+          deleteError: prev?.deleteError ?? null,
         });
         return next;
       });
@@ -421,6 +415,57 @@ export class DashboardStoreService {
           errorMessage: prev?.errorMessage ?? null,
           isExtractingLineItems: false,
           extractLineItemsError: this.parseExtractLineItemsError(error),
+          isDeleting: prev?.isDeleting ?? false,
+          deleteError: prev?.deleteError ?? null,
+        });
+        return next;
+      });
+    }
+  }
+
+  async deleteReceipt(receiptId: string): Promise<void> {
+    const entry = this._receiptDetailsById().get(receiptId);
+    if (entry?.isDeleting) {
+      return;
+    }
+    this._receiptDetailsById.update((map) => {
+      const next = new Map(map);
+      const prev = next.get(receiptId);
+      next.set(receiptId, {
+        data: prev?.data ?? null,
+        isLoading: prev?.isLoading ?? false,
+        errorMessage: prev?.errorMessage ?? null,
+        isExtractingLineItems: prev?.isExtractingLineItems ?? false,
+        extractLineItemsError: prev?.extractLineItemsError ?? null,
+        isDeleting: true,
+        deleteError: null,
+      });
+      return next;
+    });
+
+    try {
+      await firstValueFrom(this.http.delete(`/api/receipts/${receiptId}`));
+      this._receiptDetailsById.update((map) => {
+        const next = new Map(map);
+        next.delete(receiptId);
+        return next;
+      });
+      this._dashboardData.update((rows) => {
+        const list = rows as ReceiptRow[];
+        return list.filter((r) => r.receiptId !== receiptId);
+      });
+    } catch (error: unknown) {
+      this._receiptDetailsById.update((map) => {
+        const next = new Map(map);
+        const prev = next.get(receiptId);
+        next.set(receiptId, {
+          data: prev?.data ?? null,
+          isLoading: prev?.isLoading ?? false,
+          errorMessage: prev?.errorMessage ?? null,
+          isExtractingLineItems: prev?.isExtractingLineItems ?? false,
+          extractLineItemsError: prev?.extractLineItemsError ?? null,
+          isDeleting: false,
+          deleteError: this.parseDeleteReceiptError(error),
         });
         return next;
       });
@@ -445,6 +490,22 @@ export class DashboardStoreService {
       }
     }
     return 'Kunde inte extrahera radposter.';
+  }
+
+  private parseDeleteReceiptError(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const body = error.error as { message?: string } | undefined;
+      if (body && typeof body.message === 'string' && body.message.trim()) {
+        return body.message;
+      }
+      if (error.status === 0) {
+        return 'Nätverksfel. Kontrollera anslutningen.';
+      }
+      if (error.status === 404) {
+        return 'Kvitto hittades inte.';
+      }
+    }
+    return 'Kunde inte ta bort kvittot.';
   }
 
   /**

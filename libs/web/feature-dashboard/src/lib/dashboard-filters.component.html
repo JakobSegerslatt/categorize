@@ -1,28 +1,37 @@
 <div class="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-  <div class="flex flex-wrap gap-2">
-    <div
-      class="filter-field shrink-0 grow-0"
-      [class.filter-field--period-month]="query.interval === 'monthly'"
-      [class.filter-field--period-year]="query.interval === 'yearly'"
-    >
-      <app-dashboard-period-picker-field
-        [mode]="query.interval"
-        [model]="periodModel"
-        (periodChange)="onPeriodSelected($event)"
-      ></app-dashboard-period-picker-field>
-    </div>
-  </div>
-
-  <div class="flex min-w-0 items-center">
+  <div class="flex flex-wrap items-center gap-2">
     <mat-button-toggle-group
       class="min-w-0 flex-initial"
-      aria-label="Läge"
+      aria-label="Vy"
       hideSingleSelectionIndicator
-      [value]="query.mode"
-      (change)="onModeToggle($event)"
+      [value]="query.view"
+      (change)="onViewToggle($event)"
     >
-      <mat-button-toggle value="amount">Belopp</mat-button-toggle>
-      <mat-button-toggle value="percentage">Procent</mat-button-toggle>
+      <mat-button-toggle value="receipt">Kvitto</mat-button-toggle>
+      <mat-button-toggle value="category">Kategori</mat-button-toggle>
     </mat-button-toggle-group>
   </div>
+
+  @if (query.view === 'category') {
+    <div class="flex min-w-0 items-center">
+      <mat-button-toggle-group
+        class="min-w-0 flex-initial"
+        aria-label="Läge"
+        hideSingleSelectionIndicator
+        [value]="query.mode"
+        (change)="onModeToggle($event)"
+      >
+        <mat-button-toggle value="amount">Belopp</mat-button-toggle>
+        <mat-button-toggle value="percentage">Procent</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+  }
+</div>
+
+<div class="mt-2">
+  <app-dashboard-period-picker-field
+    [mode]="query.interval"
+    [model]="periodModel"
+    (periodChange)="onPeriodSelected($event)"
+  ></app-dashboard-period-picker-field>
 </div>

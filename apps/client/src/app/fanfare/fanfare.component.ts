@@ -21,18 +21,18 @@ import { Component } from '@angular/core';
     }
 
     .fanfare__dot {
-      --distance: 62px;
+      --distance: 96px;
       position: absolute;
       left: 0;
       top: 0;
-      width: 0.55rem;
-      height: 0.55rem;
+      width: 0.9rem;
+      height: 0.9rem;
       border-radius: 50%;
       background: #10b981;
       opacity: 0;
       transform: translate(-50%, -50%) rotate(calc(var(--i) * 45deg))
         translateY(calc(var(--distance) * -1));
-      animation: fanfare-pop 0.9s ease-out forwards;
+      animation: fanfare-pop 2.4s ease-out forwards;
     }
 
     .fanfare__dot:nth-child(1) {
@@ -72,7 +72,7 @@ import { Component } from '@angular/core';
       0% {
         opacity: 0;
         transform: translate(-50%, -50%) scale(0.2)
-          rotate(calc(var(--i) * 45deg)) translateY(-8px);
+          rotate(calc(var(--i) * 45deg)) translateY(-12px);
       }
       20% {
         opacity: 1;

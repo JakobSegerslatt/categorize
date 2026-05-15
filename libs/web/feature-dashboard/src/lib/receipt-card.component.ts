@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -16,16 +17,19 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatTableModule } from '@angular/material/table';
 
 import {
   DashboardStoreService,
   formatSek,
   type DashboardReceiptExpenseCategorization,
+  type DashboardReceiptExpenseItem,
+  visibleReceiptLineItemCategories,
 } from 'web-data-access';
 
+import { ReceiptDeleteConfirmDialogComponent } from './receipt-delete-confirm-dialog.component';
+
 @Component({
-  selector: 'app-dashboard-receipt-details',
+  selector: 'app-receipt-card',
   imports: [
     CommonModule,
     MatButtonModule,
@@ -35,15 +39,15 @@ import {
     MatProgressSpinnerModule,
     MatExpansionModule,
     MatChipsModule,
-    MatTableModule,
     MatIconModule,
     MatMenuModule,
   ],
-  templateUrl: './dashboard-receipt-details.component.html',
-  styleUrl: './dashboard-receipt-details.component.scss',
+  templateUrl: './receipt-card.component.html',
+  styleUrl: './receipt-card.component.scss',
 })
-export class DashboardReceiptDetailsComponent {
+export class ReceiptCardComponent {
   protected readonly dashboard = inject(DashboardStoreService);
+  private readonly dialog = inject(MatDialog);
 
   @ViewChild('ocrFileInput') private readonly ocrFileInput?: ElementRef<HTMLInputElement>;
 
@@ -78,13 +82,6 @@ export class DashboardReceiptDetailsComponent {
   /** Whole SEK for line amounts; same rules as {@link DashboardStoreService.formatValue} in amount mode. */
   protected readonly formatSek = formatSek;
 
-  protected readonly lineItemColumns: string[] = [
-    'name',
-    'quantity',
-    'unitPrice',
-    'totalPrice',
-  ];
-
   protected onDetailSectionOpened(): void {
     void this.dashboard.ensureReceiptDetailsLoaded(this.receiptId());
   }
@@ -109,6 +106,12 @@ export class DashboardReceiptDetailsComponent {
       return String(value);
     }
     return value.toLocaleString('sv-SE', { maximumFractionDigits: 3 });
+  }
+
+  protected visibleLineItemCategories(
+    row: DashboardReceiptExpenseItem,
+  ): DashboardReceiptExpenseCategorization[] {
+    return visibleReceiptLineItemCategories(row, this.receipt().items);
   }
 
   protected categoryChipTitle(
@@ -151,5 +154,20 @@ export class DashboardReceiptDetailsComponent {
       return;
     }
     void this.dashboard.reprocessReceiptOcr(this.receiptId(), file);
+  }
+
+  protected confirmAndDeleteReceipt(): void {
+    this.dialog
+      .open(ReceiptDeleteConfirmDialogComponent, {
+        maxWidth: '22rem',
+        width: 'calc(100vw - 2rem)',
+        autoFocus: 'first-tabbable',
+      })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed) {
+          void this.dashboard.deleteReceipt(this.receiptId());
+        }
+      });
   }
 }
