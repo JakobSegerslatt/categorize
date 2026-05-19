@@ -5,6 +5,7 @@ import {
   computed,
   inject,
   input,
+  signal,
   ViewChild,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -114,11 +115,110 @@ export class ReceiptCardComponent {
     return visibleReceiptLineItemCategories(row, this.receipt().items);
   }
 
+  /** Line item + category key awaiting a second click to confirm removal. */
+  protected readonly pendingCategoryRemoval = signal<{
+    itemId: string;
+    categoryKey: string;
+  } | null>(null);
+
+  protected readonly removingCategory = signal<{
+    itemId: string;
+    categoryKey: string;
+  } | null>(null);
+
+  protected readonly removeCategoryError = signal<string | null>(null);
+
   protected categoryChipTitle(
+    row: DashboardReceiptExpenseItem,
     c: DashboardReceiptExpenseCategorization,
   ): string {
+    if (this.isCategoryPendingDelete(row, c)) {
+      return 'Klicka igen för att ta bort kategorin';
+    }
     const pct = Math.round(c.confidence * 100);
     return `${c.displayNameSv} (${pct} %)`;
+  }
+
+  protected isCategoryPendingDelete(
+    row: DashboardReceiptExpenseItem,
+    c: DashboardReceiptExpenseCategorization,
+  ): boolean {
+    const pending = this.pendingCategoryRemoval();
+    return (
+      pending?.itemId === row.id && pending?.categoryKey === c.key
+    );
+  }
+
+  protected isCategoryRemoving(
+    row: DashboardReceiptExpenseItem,
+    c: DashboardReceiptExpenseCategorization,
+  ): boolean {
+    const removing = this.removingCategory();
+    return (
+      removing?.itemId === row.id && removing?.categoryKey === c.key
+    );
+  }
+
+  protected isCategoryChipDisabled(
+    row: DashboardReceiptExpenseItem,
+    c: DashboardReceiptExpenseCategorization,
+  ): boolean {
+    const removing = this.removingCategory();
+    if (!removing) {
+      return false;
+    }
+    return (
+      removing.itemId !== row.id || removing.categoryKey !== c.key
+    );
+  }
+
+  protected onCategoryChipClick(
+    row: DashboardReceiptExpenseItem,
+    c: DashboardReceiptExpenseCategorization,
+  ): void {
+    if (
+      this.receipt().isDeleting ||
+      this.receipt().isExtractingLineItems ||
+      this.isCategoryChipDisabled(row, c)
+    ) {
+      return;
+    }
+
+    if (this.isCategoryPendingDelete(row, c)) {
+      this.pendingCategoryRemoval.set(null);
+      this.removeCategoryError.set(null);
+      this.removingCategory.set({ itemId: row.id, categoryKey: c.key });
+      void this.dashboard
+        .removeLineItemCategory(this.receiptId(), row.id, c.key)
+        .catch(() => {
+          this.removeCategoryError.set('Kunde inte ta bort kategorin.');
+        })
+        .finally(() => {
+          this.removingCategory.set(null);
+        });
+      return;
+    }
+
+    this.removeCategoryError.set(null);
+    this.pendingCategoryRemoval.set({ itemId: row.id, categoryKey: c.key });
+  }
+
+  protected onCategoryChipMouseLeave(
+    event: MouseEvent,
+    row: DashboardReceiptExpenseItem,
+    c: DashboardReceiptExpenseCategorization,
+  ): void {
+    const content = event.currentTarget as HTMLElement;
+    const related = event.relatedTarget;
+    if (related instanceof Node && content.contains(related)) {
+      return;
+    }
+    if (this.isCategoryRemoving(row, c)) {
+      return;
+    }
+    if (this.isCategoryPendingDelete(row, c)) {
+      this.pendingCategoryRemoval.set(null);
+    }
   }
 
   /** Stable index 0–7 from category key for chip color variants. */

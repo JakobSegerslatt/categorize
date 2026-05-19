@@ -133,10 +133,64 @@
                           ) {
                             <mat-chip
                               class="category-chip"
-                              [attr.data-tone]="categoryChipToneIndex(c)"
-                              [attr.title]="categoryChipTitle(c)"
+                              [class.category-chip--delete-pending]="
+                                isCategoryPendingDelete(row, c)
+                              "
+                              [attr.data-tone]="
+                                isCategoryPendingDelete(row, c)
+                                  ? null
+                                  : categoryChipToneIndex(c)
+                              "
+                              [attr.title]="categoryChipTitle(row, c)"
+                              [attr.aria-label]="
+                                isCategoryPendingDelete(row, c)
+                                  ? 'Bekräfta borttagning av ' + c.displayNameSv
+                                  : 'Ta bort kategori ' + c.displayNameSv
+                              "
+                              [disabled]="isCategoryChipDisabled(row, c)"
+                              role="button"
+                              tabindex="0"
+                              (click)="onCategoryChipClick(row, c)"
+                              (keydown.enter)="
+                                onCategoryChipClick(row, c);
+                                $event.preventDefault()
+                              "
+                              (keydown.space)="
+                                onCategoryChipClick(row, c);
+                                $event.preventDefault()
+                              "
                             >
-                              {{ c.displayNameSv }}
+                              <span
+                                class="category-chip__content"
+                                (mouseleave)="
+                                  onCategoryChipMouseLeave($event, row, c)
+                                "
+                              >
+                                <span
+                                  class="category-chip__label"
+                                  [class.category-chip__label--invisible]="
+                                    isCategoryPendingDelete(row, c) ||
+                                    isCategoryRemoving(row, c)
+                                  "
+                                  >{{ c.displayNameSv }}</span
+                                >
+                                @if (isCategoryRemoving(row, c)) {
+                                  <mat-progress-spinner
+                                    mode="indeterminate"
+                                    diameter="18"
+                                    class="category-chip__overlay"
+                                  ></mat-progress-spinner>
+                                } @else if (isCategoryPendingDelete(row, c)) {
+                                  <span
+                                    class="category-chip__overlay"
+                                    aria-hidden="true"
+                                  >
+                                    <mat-icon class="category-chip__delete-icon"
+                                      >delete</mat-icon
+                                    >
+                                  </span>
+                                }
+                              </span>
                             </mat-chip>
                           }
                         </mat-chip-set>
@@ -179,6 +233,11 @@
             @if (receipt().extractLineItemsError) {
               <p class="mat-body-medium mt-2 text-(--mat-sys-error)">
                 {{ receipt().extractLineItemsError }}
+              </p>
+            }
+            @if (removeCategoryError(); as removeErr) {
+              <p class="mat-body-medium mt-2 text-(--mat-sys-error)">
+                {{ removeErr }}
               </p>
             }
           } @else {

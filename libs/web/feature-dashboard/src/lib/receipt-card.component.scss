@@ -1,5 +1,6 @@
 /* Distinct chip colors (stable per category key via data-tone). */
 .line-item-categories mat-chip.category-chip {
+  cursor: pointer !important;
   border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
 
   .mat-mdc-chip-action-label,
@@ -46,6 +47,48 @@
     background-color: #ede7f6 !important;
     color: #4527a0 !important;
   }
+
+  &.category-chip--delete-pending {
+    background-color: color-mix(
+      in srgb,
+      var(--mat-sys-error, #b3261e) 8%,
+      transparent
+    ) !important;
+    color: var(--mat-sys-error, #b3261e) !important;
+    border: 2px solid var(--mat-sys-error, #b3261e) !important;
+    box-shadow: none;
+  }
+
+  .category-chip__content {
+    display: inline-grid;
+    vertical-align: middle;
+  }
+
+  .category-chip__label,
+  .category-chip__overlay {
+    grid-area: 1 / 1;
+  }
+
+  .category-chip__label--invisible {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent;
+    user-select: none;
+  }
+
+  .category-chip__overlay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .category-chip__delete-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    font-size: 1.125rem;
+    line-height: 1;
+    margin: 0;
+  }
 }
 
 /* Tighter horizontal rhythm on small screens; line items use full card width. */
@@ -73,4 +116,25 @@
 
 .receipt-card__delete-item {
   color: var(--mat-sys-error, #b3261e);
+}
+
+:host ::ng-deep .line-item-categories mat-chip.category-chip {
+  .mdc-evolution-chip__cell,
+  .mdc-evolution-chip__action,
+  .mat-mdc-chip-action {
+    cursor: pointer !important;
+  }
+
+  &[disabled] .mdc-evolution-chip__cell,
+  &[disabled] .mdc-evolution-chip__action,
+  &[disabled] .mat-mdc-chip-action {
+    cursor: not-allowed !important;
+  }
+
+  .category-chip__overlay .mat-icon.category-chip__delete-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+  }
 }

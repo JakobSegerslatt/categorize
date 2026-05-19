@@ -423,6 +423,48 @@ export class DashboardStoreService {
     }
   }
 
+  /**
+   * Removes one category from a receipt line item, then refetches details and dashboard aggregates.
+   */
+  async removeLineItemCategory(
+    receiptId: string,
+    itemId: string,
+    categoryKey: string,
+  ): Promise<void> {
+    const entry = this._receiptDetailsById().get(receiptId);
+    if (entry?.isDeleting) {
+      return;
+    }
+
+    const seqAtStart = this.dashboardLoadSeq;
+    const queryAtStart: DashboardQuery = { ...this._query() };
+
+    await firstValueFrom(
+      this.http.delete(
+        `/api/receipts/${receiptId}/items/${itemId}/categories/${encodeURIComponent(categoryKey)}`,
+      ),
+    );
+    const fresh = await this.pullReceiptDetails(receiptId);
+    this._receiptDetailsById.update((map) => {
+      const next = new Map(map);
+      const prev = next.get(receiptId);
+      if (!prev) {
+        return map;
+      }
+      next.set(receiptId, {
+        data: fresh,
+        isLoading: false,
+        errorMessage: prev.errorMessage,
+        isExtractingLineItems: prev.isExtractingLineItems,
+        extractLineItemsError: prev.extractLineItemsError,
+        isDeleting: prev.isDeleting,
+        deleteError: prev.deleteError,
+      });
+      return next;
+    });
+    void this.refreshDashboardIfUnchangedSince(seqAtStart, queryAtStart);
+  }
+
   async deleteReceipt(receiptId: string): Promise<void> {
     const entry = this._receiptDetailsById().get(receiptId);
     if (entry?.isDeleting) {

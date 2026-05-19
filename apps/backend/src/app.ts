@@ -629,6 +629,76 @@ export function createApp(config: AppConfig): express.Express {
   );
 
   app.delete(
+    '/api/receipts/:receiptId/items/:itemId/categories/:categoryKey',
+    requireAuth(config),
+    async (req, res, next) => {
+      try {
+        const authUser = (req as AuthenticatedRequest).user;
+        if (!authUser?.email) {
+          res.status(401).json({ message: 'Unauthorized' });
+          return;
+        }
+
+        const dbUser = await prisma.user.findUnique({
+          where: { email: authUser.email },
+          select: { id: true },
+        });
+        if (!dbUser) {
+          res.status(401).json({ message: 'Unknown user' });
+          return;
+        }
+
+        const { receiptId, itemId, categoryKey } = req.params;
+
+        const expenseItem = await prisma.expenseItem.findFirst({
+          where: {
+            id: itemId,
+            receiptId,
+            userId: dbUser.id,
+          },
+          select: { id: true },
+        });
+        if (!expenseItem) {
+          res.status(404).json({ message: 'Line item not found' });
+          return;
+        }
+
+        const category = await prisma.category.findUnique({
+          where: { key: categoryKey },
+          select: { id: true },
+        });
+        if (!category) {
+          res.status(404).json({ message: 'Category not found' });
+          return;
+        }
+
+        const deleted = await prisma.expenseItemCategory.deleteMany({
+          where: {
+            expenseItemId: expenseItem.id,
+            categoryId: category.id,
+          },
+        });
+
+        if (deleted.count === 0) {
+          res.status(404).json({ message: 'Category assignment not found' });
+          return;
+        }
+
+        logger.info('Expense item category removed', {
+          receiptId,
+          expenseItemId: itemId,
+          categoryKey,
+          userId: dbUser.id,
+        });
+
+        res.status(204).send();
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
+
+  app.delete(
     '/api/receipts/:receiptId',
     requireAuth(config),
     async (req, res, next) => {
