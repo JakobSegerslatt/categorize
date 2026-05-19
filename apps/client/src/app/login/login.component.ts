@@ -48,7 +48,9 @@ export class LoginComponent {
       },
       error: () => {
         this.isLoading.set(false);
-        this.errorMessage.set('Inloggning misslyckades. Kontrollera uppgifterna och försök igen.');
+        this.errorMessage.set(
+          'Inloggning misslyckades. Kontrollera uppgifterna och försök igen.',
+        );
       },
     });
   }

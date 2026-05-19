@@ -21,7 +21,7 @@ export const appConfig: ApplicationConfig = {
     provideAnimationsAsync(),
     provideRouter(appRoutes),
     provideHttpClient(
-      withInterceptors([authTokenInterceptor, authUnauthorizedInterceptor])
+      withInterceptors([authTokenInterceptor, authUnauthorizedInterceptor]),
     ),
     provideNativeDateAdapter(),
     { provide: LOCALE_ID, useValue: 'sv-SE' },

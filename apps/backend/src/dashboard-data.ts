@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import type { DashboardMode, DashboardQueryDto, DashboardView } from 'shared-types';
+import type {
+  DashboardMode,
+  DashboardQueryDto,
+  DashboardView,
+} from 'shared-types';
 import { parseDashboardQuery } from 'shared-types';
 
 export type ExpenseItemWithRelations = {
@@ -46,7 +50,11 @@ function round2(value: number): number {
   return Number(value.toFixed(2));
 }
 
-function asModeValue(value: number, total: number, mode: DashboardMode): number {
+function asModeValue(
+  value: number,
+  total: number,
+  mode: DashboardMode,
+): number {
   if (mode === 'amount') {
     return round2(value);
   }
@@ -59,19 +67,30 @@ function asModeValue(value: number, total: number, mode: DashboardMode): number 
 /** Sort key for purchase date (latest first). Missing purchase date sorts last. */
 const NO_PURCHASE_SORT_MS = Number.NEGATIVE_INFINITY;
 
-function receiptSortKeyMs(receipt: ExpenseItemWithRelations['receipt']): number {
+function receiptSortKeyMs(
+  receipt: ExpenseItemWithRelations['receipt'],
+): number {
   return receipt.purchasedAt?.getTime() ?? NO_PURCHASE_SORT_MS;
 }
 
-function formatTrendLabel(date: Date, interval: DashboardQueryDto['interval']): string {
+function formatTrendLabel(
+  date: Date,
+  interval: DashboardQueryDto['interval'],
+): string {
   if (interval === 'yearly') {
     return `${date.getUTCFullYear()}`;
   }
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-export function buildDashboardData(rows: ExpenseItemWithRelations[], query: DashboardQueryDto): unknown[] {
-  const totalAmount = rows.reduce((sum, row) => sum + row.totalPrice.toNumber(), 0);
+export function buildDashboardData(
+  rows: ExpenseItemWithRelations[],
+  query: DashboardQueryDto,
+): unknown[] {
+  const totalAmount = rows.reduce(
+    (sum, row) => sum + row.totalPrice.toNumber(),
+    0,
+  );
 
   if (query.view === 'receipt') {
     type ReceiptAgg = {
@@ -102,7 +121,11 @@ export function buildDashboardData(rows: ExpenseItemWithRelations[], query: Dash
   }
 
   if (query.view === 'category') {
-    type SubBucket = { subKey: string; subDisplayNameSv: string; amount: number };
+    type SubBucket = {
+      subKey: string;
+      subDisplayNameSv: string;
+      amount: number;
+    };
     type ParentBucket = {
       parentKey: string;
       parentDisplayNameSv: string;
@@ -118,7 +141,8 @@ export function buildDashboardData(rows: ExpenseItemWithRelations[], query: Dash
       for (const link of row.categories) {
         const cat = link.category;
         const parentKey = cat.parent?.key ?? cat.key;
-        const parentDisplayNameSv = cat.parent?.displayNameSv ?? cat.displayNameSv;
+        const parentDisplayNameSv =
+          cat.parent?.displayNameSv ?? cat.displayNameSv;
         const subKey = cat.key;
         const subDisplayNameSv = cat.displayNameSv;
 
@@ -148,7 +172,10 @@ export function buildDashboardData(rows: ExpenseItemWithRelations[], query: Dash
     const rankedAll = [...byParent.values()]
       .map((p) => ({
         bucket: p,
-        parentTotalAmount: [...p.subs.values()].reduce((s, sub) => s + sub.amount, 0),
+        parentTotalAmount: [...p.subs.values()].reduce(
+          (s, sub) => s + sub.amount,
+          0,
+        ),
       }))
       .sort((a, b) => b.parentTotalAmount - a.parentTotalAmount);
 
@@ -161,7 +188,10 @@ export function buildDashboardData(rows: ExpenseItemWithRelations[], query: Dash
       const mergedSubs = new Map<string, SubBucket>();
       let mergedParentTotal = 0;
       for (const { bucket } of tail) {
-        mergedParentTotal += [...bucket.subs.values()].reduce((s, sub) => s + sub.amount, 0);
+        mergedParentTotal += [...bucket.subs.values()].reduce(
+          (s, sub) => s + sub.amount,
+          0,
+        );
         for (const sub of bucket.subs.values()) {
           const prev = mergedSubs.get(sub.subKey);
           if (prev) {
@@ -185,7 +215,10 @@ export function buildDashboardData(rows: ExpenseItemWithRelations[], query: Dash
       ];
     }
 
-    const subTotals = new Map<string, { key: string; displayNameSv: string; amount: number }>();
+    const subTotals = new Map<
+      string,
+      { key: string; displayNameSv: string; amount: number }
+    >();
     for (const { bucket } of rankedParents) {
       for (const sub of bucket.subs.values()) {
         const prev = subTotals.get(sub.subKey);
@@ -202,7 +235,9 @@ export function buildDashboardData(rows: ExpenseItemWithRelations[], query: Dash
       }
     }
 
-    const seriesMeta = [...subTotals.values()].sort((a, b) => b.amount - a.amount);
+    const seriesMeta = [...subTotals.values()].sort(
+      (a, b) => b.amount - a.amount,
+    );
 
     const parents = rankedParents.map(({ bucket, parentTotalAmount }) => ({
       key: bucket.parentKey,
@@ -210,15 +245,17 @@ export function buildDashboardData(rows: ExpenseItemWithRelations[], query: Dash
       value: asModeValue(parentTotalAmount, totalAmount, query.mode),
     }));
 
-    const series: DashboardCategoryStackedDto['series'] = seriesMeta.map((meta) => ({
-      key: meta.key,
-      displayNameSv: meta.displayNameSv,
-      data: rankedParents.map(({ bucket }) => {
-        const sub = bucket.subs.get(meta.key);
-        const sliceAmount = sub?.amount ?? 0;
-        return asModeValue(sliceAmount, totalAmount, query.mode);
+    const series: DashboardCategoryStackedDto['series'] = seriesMeta.map(
+      (meta) => ({
+        key: meta.key,
+        displayNameSv: meta.displayNameSv,
+        data: rankedParents.map(({ bucket }) => {
+          const sub = bucket.subs.get(meta.key);
+          const sliceAmount = sub?.amount ?? 0;
+          return asModeValue(sliceAmount, totalAmount, query.mode);
+        }),
       }),
-    }));
+    );
 
     const stacked: DashboardCategoryStackedDto = {
       shape: 'stacked',
@@ -248,7 +285,7 @@ export function buildDashboardData(rows: ExpenseItemWithRelations[], query: Dash
 
 export function buildDashboardResponse(
   rows: ExpenseItemWithRelations[],
-  query: DashboardQueryDto
+  query: DashboardQueryDto,
 ): {
   interval: DashboardQueryDto['interval'];
   mode: DashboardMode;

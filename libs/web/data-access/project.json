@@ -3,10 +3,7 @@
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/web/data-access/src",
   "projectType": "library",
-  "tags": [
-    "type:data-access",
-    "scope:web"
-  ],
+  "tags": ["type:data-access", "scope:web"],
   "// targets": "to see all targets run: nx show project web-data-access --web",
   "targets": {}
 }

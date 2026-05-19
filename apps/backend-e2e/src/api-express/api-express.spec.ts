@@ -18,7 +18,7 @@ describe('backend e2e', () => {
           year: 2026,
           month: 1,
         },
-      })
+      }),
     ).rejects.toMatchObject({
       response: {
         status: 401,

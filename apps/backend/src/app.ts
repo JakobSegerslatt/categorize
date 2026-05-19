@@ -23,9 +23,7 @@ import {
   OcrOutputError,
   OcrUnavailableError,
 } from './ocr';
-import {
-  persistCategorizedReceipt,
-} from './persist-categorization';
+import { persistCategorizedReceipt } from './persist-categorization';
 import { isDatabaseHealthy, prisma } from './prisma';
 
 const MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024;
@@ -130,7 +128,9 @@ function jsonReceiptFromPrismaGet(receipt: {
   };
 }
 
-async function loadCategorizationTaxonomy(): Promise<CategorizationTaxonomyEntry[]> {
+async function loadCategorizationTaxonomy(): Promise<
+  CategorizationTaxonomyEntry[]
+> {
   const rows = await prisma.category.findMany({
     select: {
       key: true,
@@ -796,10 +796,11 @@ export function createApp(config: AppConfig): express.Express {
 
         try {
           const taxonomy = await loadCategorizationTaxonomy();
-          const categorization = await categorizationAdapter.categorizeFromOcrText(
-            receipt.rawOcrText,
-            taxonomy,
-          );
+          const categorization =
+            await categorizationAdapter.categorizeFromOcrText(
+              receipt.rawOcrText,
+              taxonomy,
+            );
           logger.info('Ingestion stage completed', {
             stage: 'validation',
             receiptId: receipt.id,

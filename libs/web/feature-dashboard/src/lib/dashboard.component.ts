@@ -51,7 +51,7 @@ export class DashboardComponent implements OnInit {
           const year = Number.parseInt(yearStr, 10);
           const month = monthStr
             ? Number.parseInt(monthStr, 10)
-            : q.month ?? new Date().getUTCMonth() + 1;
+            : (q.month ?? new Date().getUTCMonth() + 1);
           if (
             Number.isFinite(year) &&
             year >= 2000 &&

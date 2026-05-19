@@ -1,4 +1,8 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  HttpParams,
+} from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -90,8 +94,7 @@ export class DashboardStoreService {
   receiptDetailsFor(receiptId: string): DashboardReceiptDetails {
     const entry = this._receiptDetailsById().get(receiptId);
     const data = entry?.data;
-    const detailsFetchCompleted =
-      entry !== undefined && !entry.isLoading;
+    const detailsFetchCompleted = entry !== undefined && !entry.isLoading;
     return {
       id: receiptId,
       detailsFetchCompleted,
@@ -116,21 +119,23 @@ export class DashboardStoreService {
     return this._dashboardData() as ReceiptRow[];
   });
 
-  readonly categoryStackChart = computed((): DashboardCategoryStackedChart | null => {
-    if (this._query().view !== 'category') {
-      return null;
-    }
-    const data = this._dashboardData();
-    const first = data[0];
-    if (
-      !first ||
-      typeof first !== 'object' ||
-      (first as { shape?: string }).shape !== 'stacked'
-    ) {
-      return null;
-    }
-    return first as DashboardCategoryStackedChart;
-  });
+  readonly categoryStackChart = computed(
+    (): DashboardCategoryStackedChart | null => {
+      if (this._query().view !== 'category') {
+        return null;
+      }
+      const data = this._dashboardData();
+      const first = data[0];
+      if (
+        !first ||
+        typeof first !== 'object' ||
+        (first as { shape?: string }).shape !== 'stacked'
+      ) {
+        return null;
+      }
+      return first as DashboardCategoryStackedChart;
+    },
+  );
 
   readonly trendBuckets = computed(() => {
     if (this._query().view !== 'trend') {
@@ -404,7 +409,10 @@ export class DashboardStoreService {
         });
         return next;
       });
-      void this.refreshDashboardIfUnchangedSince(seqAtExtractStart, queryAtExtractStart);
+      void this.refreshDashboardIfUnchangedSince(
+        seqAtExtractStart,
+        queryAtExtractStart,
+      );
     } catch (error: unknown) {
       this._receiptDetailsById.update((map) => {
         const next = new Map(map);
@@ -514,9 +522,13 @@ export class DashboardStoreService {
     }
   }
 
-  private async pullReceiptDetails(receiptId: string): Promise<ReceiptDetailsApi> {
+  private async pullReceiptDetails(
+    receiptId: string,
+  ): Promise<ReceiptDetailsApi> {
     const response = await firstValueFrom(
-      this.http.get<{ receipt: ReceiptDetailsApi }>(`/api/receipts/${receiptId}`),
+      this.http.get<{ receipt: ReceiptDetailsApi }>(
+        `/api/receipts/${receiptId}`,
+      ),
     );
     return response.receipt;
   }

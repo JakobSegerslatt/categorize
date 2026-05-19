@@ -29,7 +29,11 @@ const childCategories = [
   { key: 'rent', displayNameSv: 'Hyra', parentKey: 'housing' },
   { key: 'electricity', displayNameSv: 'El', parentKey: 'housing' },
   { key: 'internet', displayNameSv: 'Internet', parentKey: 'housing' },
-  { key: 'public-transport', displayNameSv: 'Kollektivtrafik', parentKey: 'transport' },
+  {
+    key: 'public-transport',
+    displayNameSv: 'Kollektivtrafik',
+    parentKey: 'transport',
+  },
   { key: 'fuel', displayNameSv: 'Bränsle', parentKey: 'transport' },
   { key: 'pharmacy', displayNameSv: 'Apotek', parentKey: 'health' },
   { key: 'cleaning', displayNameSv: 'Städning', parentKey: 'household' },

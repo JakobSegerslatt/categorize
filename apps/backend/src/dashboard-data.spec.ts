@@ -56,7 +56,9 @@ function row(
 describe('dashboard-data', () => {
   const rows: FakeRow[] = [
     row('1', 100, 'r1', '2026-01-10', [{ key: 'food', displayNameSv: 'Mat' }]),
-    row('2', 50, 'r2', '2026-01-17', [{ key: 'transport', displayNameSv: 'Transport' }]),
+    row('2', 50, 'r2', '2026-01-17', [
+      { key: 'transport', displayNameSv: 'Transport' },
+    ]),
     row('3', 150, 'r3', '2026-02-03', [{ key: 'food', displayNameSv: 'Mat' }]),
   ];
 
@@ -89,13 +91,18 @@ describe('dashboard-data', () => {
       year: '2026',
       month: '1',
     });
-    const janRows = rows.filter((r) => r.receipt.purchasedAt?.getUTCMonth() === 0);
+    const janRows = rows.filter(
+      (r) => r.receipt.purchasedAt?.getUTCMonth() === 0,
+    );
     const payload = buildDashboardResponse(janRows, query);
     expect(payload.view).toBe('receipt');
     expect(payload.mode).toBe('amount');
     expect(payload.data).toHaveLength(2);
     expect(payload.currency).toBe('SEK');
-    const receiptData = payload.data as Array<{ receiptId: string; purchasedAt: string }>;
+    const receiptData = payload.data as Array<{
+      receiptId: string;
+      purchasedAt: string;
+    }>;
     expect(receiptData[0].receiptId).toBe('r2');
     expect(receiptData[1].receiptId).toBe('r1');
   });
@@ -109,8 +116,12 @@ describe('dashboard-data', () => {
       month: '1',
     });
     const janRows = [
-      row('1', 10, 'early', '2026-01-02', [{ key: 'food', displayNameSv: 'Mat' }]),
-      row('2', 20, 'late', '2026-01-28', [{ key: 'food', displayNameSv: 'Mat' }]),
+      row('1', 10, 'early', '2026-01-02', [
+        { key: 'food', displayNameSv: 'Mat' },
+      ]),
+      row('2', 20, 'late', '2026-01-28', [
+        { key: 'food', displayNameSv: 'Mat' },
+      ]),
     ];
     const payload = buildDashboardResponse([janRows[1], janRows[0]], query);
     const receiptData = payload.data as Array<{ receiptId: string }>;
@@ -140,7 +151,10 @@ describe('dashboard-data', () => {
     };
     const payload = buildDashboardResponse([noPurchase, dated], query);
     const receiptData = payload.data as Array<{ receiptId: string }>;
-    expect(receiptData.map((r) => r.receiptId)).toEqual(['has-date', 'no-date']);
+    expect(receiptData.map((r) => r.receiptId)).toEqual([
+      'has-date',
+      'no-date',
+    ]);
   });
 
   it('returns stacked category chart and slice percentages sum to ~100', () => {
@@ -154,7 +168,9 @@ describe('dashboard-data', () => {
     expect(payload.data).toHaveLength(1);
     const stacked = payload.data[0] as DashboardCategoryStackedDto;
     expect(stacked.shape).toBe('stacked');
-    const total = stacked.series.flatMap((s) => s.data).reduce((sum, v) => sum + v, 0);
+    const total = stacked.series
+      .flatMap((s) => s.data)
+      .reduce((sum, v) => sum + v, 0);
     expect(total).toBeGreaterThan(99.9);
     expect(total).toBeLessThan(100.1);
   });
@@ -176,7 +192,8 @@ describe('dashboard-data', () => {
       view: 'category',
       year: '2026',
     });
-    const stacked = buildDashboardResponse(mixed, query).data[0] as DashboardCategoryStackedDto;
+    const stacked = buildDashboardResponse(mixed, query)
+      .data[0] as DashboardCategoryStackedDto;
     expect(stacked.parents).toHaveLength(1);
     expect(stacked.parents[0].displayNameSv).toBe('Alkohol');
     const beerSeries = stacked.series.find((s) => s.key === 'beer');

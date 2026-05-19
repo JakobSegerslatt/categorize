@@ -16,6 +16,6 @@ export const authTokenInterceptor: HttpInterceptorFn = (req, next) => {
       setHeaders: {
         Authorization: `Bearer ${token}`,
       },
-    })
+    }),
   );
 };

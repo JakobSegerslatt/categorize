@@ -12,7 +12,9 @@ export const ReceiptLifecycleStatusSchema = z.enum([
   'categorized',
   'categorization_failed',
 ]);
-export type ReceiptLifecycleStatus = z.infer<typeof ReceiptLifecycleStatusSchema>;
+export type ReceiptLifecycleStatus = z.infer<
+  typeof ReceiptLifecycleStatusSchema
+>;
 
 export const CategorySchema = z.object({
   id: z.string().min(1).optional(),
@@ -34,7 +36,9 @@ export const LlmCategoryAssignmentSchema = z.object({
   svTranslation: z.string().min(1),
   confidence: z.number().min(0).max(1),
 });
-export type LlmCategoryAssignmentDto = z.infer<typeof LlmCategoryAssignmentSchema>;
+export type LlmCategoryAssignmentDto = z.infer<
+  typeof LlmCategoryAssignmentSchema
+>;
 
 export const ExpenseItemSchema = z.object({
   id: z.string().min(1).optional(),
@@ -91,7 +95,9 @@ export const ReceiptIngestionPayloadSchema = z.object({
   receipt: ReceiptSchema.omit({ items: true }),
   items: z.array(ExpenseItemSchema),
 });
-export type ReceiptIngestionPayloadDto = z.infer<typeof ReceiptIngestionPayloadSchema>;
+export type ReceiptIngestionPayloadDto = z.infer<
+  typeof ReceiptIngestionPayloadSchema
+>;
 
 export const LlmReceiptSummarySchema = z.object({
   merchant_name: z.string().min(1),
@@ -115,7 +121,9 @@ export const LlmCategorizationResponseSchema = z.object({
   receipt: LlmReceiptSummarySchema,
   items: z.array(LlmItemSchema),
 });
-export type LlmCategorizationResponseDto = z.infer<typeof LlmCategorizationResponseSchema>;
+export type LlmCategorizationResponseDto = z.infer<
+  typeof LlmCategorizationResponseSchema
+>;
 
 export function parseReceipt(input: unknown): ReceiptDto {
   return ReceiptSchema.parse(input);
@@ -129,10 +137,14 @@ export function parseDashboardQuery(input: unknown): DashboardQueryDto {
   return DashboardQuerySchema.parse(input);
 }
 
-export function parseReceiptIngestionPayload(input: unknown): ReceiptIngestionPayloadDto {
+export function parseReceiptIngestionPayload(
+  input: unknown,
+): ReceiptIngestionPayloadDto {
   return ReceiptIngestionPayloadSchema.parse(input);
 }
 
-export function parseLlmCategorizationResponse(input: unknown): LlmCategorizationResponseDto {
+export function parseLlmCategorizationResponse(
+  input: unknown,
+): LlmCategorizationResponseDto {
   return LlmCategorizationResponseSchema.parse(input);
 }

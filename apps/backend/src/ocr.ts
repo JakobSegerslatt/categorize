@@ -34,10 +34,17 @@ export class GoogleDocumentAiOcrAdapter implements OcrAdapter {
   constructor(private readonly config: AppConfig) {}
 
   async extractText(imageBuffer: Buffer, mimeType: string): Promise<OcrResult> {
-    const { GOOGLE_DOCUMENT_AI_PROJECT_ID, GOOGLE_DOCUMENT_AI_LOCATION, GOOGLE_DOCUMENT_AI_PROCESSOR_ID } =
-      this.config;
+    const {
+      GOOGLE_DOCUMENT_AI_PROJECT_ID,
+      GOOGLE_DOCUMENT_AI_LOCATION,
+      GOOGLE_DOCUMENT_AI_PROCESSOR_ID,
+    } = this.config;
 
-    if (!GOOGLE_DOCUMENT_AI_PROJECT_ID || !GOOGLE_DOCUMENT_AI_LOCATION || !GOOGLE_DOCUMENT_AI_PROCESSOR_ID) {
+    if (
+      !GOOGLE_DOCUMENT_AI_PROJECT_ID ||
+      !GOOGLE_DOCUMENT_AI_LOCATION ||
+      !GOOGLE_DOCUMENT_AI_PROCESSOR_ID
+    ) {
       throw new OcrUnavailableError('Google Document AI is not configured');
     }
 
@@ -45,7 +52,7 @@ export class GoogleDocumentAiOcrAdapter implements OcrAdapter {
     const name = client.processorPath(
       GOOGLE_DOCUMENT_AI_PROJECT_ID,
       GOOGLE_DOCUMENT_AI_LOCATION,
-      GOOGLE_DOCUMENT_AI_PROCESSOR_ID
+      GOOGLE_DOCUMENT_AI_PROCESSOR_ID,
     );
 
     try {
@@ -75,8 +82,11 @@ export class GoogleDocumentAiOcrAdapter implements OcrAdapter {
       if (error instanceof OcrOutputError) {
         throw error;
       }
-      const details = error instanceof Error ? error.message : 'Unknown OCR provider error';
-      throw new OcrUnavailableError(`Google Document AI OCR failed: ${details}`);
+      const details =
+        error instanceof Error ? error.message : 'Unknown OCR provider error';
+      throw new OcrUnavailableError(
+        `Google Document AI OCR failed: ${details}`,
+      );
     }
   }
 
@@ -85,16 +95,21 @@ export class GoogleDocumentAiOcrAdapter implements OcrAdapter {
       return this.client;
     }
 
-    const { GOOGLE_APPLICATION_CREDENTIALS, GOOGLE_DOCUMENT_AI_LOCATION } = this.config;
+    const { GOOGLE_APPLICATION_CREDENTIALS, GOOGLE_DOCUMENT_AI_LOCATION } =
+      this.config;
     const apiEndpoint = `${GOOGLE_DOCUMENT_AI_LOCATION ?? 'eu'}-documentai.googleapis.com`;
-    const clientOptions: ConstructorParameters<typeof DocumentProcessorServiceClient>[0] = {
+    const clientOptions: ConstructorParameters<
+      typeof DocumentProcessorServiceClient
+    >[0] = {
       apiEndpoint,
     };
 
     const credentialsPath = GOOGLE_APPLICATION_CREDENTIALS;
     if (credentialsPath) {
       if (!existsSync(credentialsPath)) {
-        throw new OcrUnavailableError(`Google application credentials file not found: ${credentialsPath}`);
+        throw new OcrUnavailableError(
+          `Google application credentials file not found: ${credentialsPath}`,
+        );
       }
 
       clientOptions.keyFilename = credentialsPath;

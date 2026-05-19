@@ -92,7 +92,9 @@ const RESTAURANT_KEY_RE = /^(restaurant|restaurang|resturang)$/i;
 /** Broad retail grocery “food parent” slugs to drop when dining-out applies. */
 const FOOD_PARENT_KEY_RE = /^(food|mat)$/i;
 
-function collectRestaurantKeysLower(taxonomy: CategorizationTaxonomyEntry[]): Set<string> {
+function collectRestaurantKeysLower(
+  taxonomy: CategorizationTaxonomyEntry[],
+): Set<string> {
   const set = new Set<string>();
   for (const row of taxonomy) {
     const kl = row.key.toLowerCase();
@@ -102,12 +104,17 @@ function collectRestaurantKeysLower(taxonomy: CategorizationTaxonomyEntry[]): Se
   return set;
 }
 
-function collectFoodParentKeysLower(taxonomy: CategorizationTaxonomyEntry[]): Set<string> {
+function collectFoodParentKeysLower(
+  taxonomy: CategorizationTaxonomyEntry[],
+): Set<string> {
   const set = new Set<string>();
   for (const row of taxonomy) {
     const kl = row.key.toLowerCase();
     if (FOOD_PARENT_KEY_RE.test(kl)) set.add(kl);
-    if (row.parentKey === null && row.displayNameSv.trim().toLowerCase() === 'mat') {
+    if (
+      row.parentKey === null &&
+      row.displayNameSv.trim().toLowerCase() === 'mat'
+    ) {
       set.add(kl);
     }
   }
@@ -154,7 +161,9 @@ function pickFallbackSecondCategory(
     (row) =>
       row.parentKey === null && !excludeKeysLower.has(row.key.toLowerCase()),
   );
-  const row = topLevel[0] ?? taxonomy.find((t) => !excludeKeysLower.has(t.key.toLowerCase()));
+  const row =
+    topLevel[0] ??
+    taxonomy.find((t) => !excludeKeysLower.has(t.key.toLowerCase()));
   if (!row) {
     return null;
   }
@@ -177,7 +186,9 @@ export function normalizeRestaurantExcludesFoodParent(
   const foodParentKeysLower = collectFoodParentKeysLower(taxonomy);
 
   const items = parsed.items.map((item) => {
-    if (!itemHasRestaurantLikeAssignment(item.categories, restaurantKeysLower)) {
+    if (
+      !itemHasRestaurantLikeAssignment(item.categories, restaurantKeysLower)
+    ) {
       return item;
     }
 
@@ -315,7 +326,10 @@ export class OpenRouterCategorizationAdapter implements CategorizationAdapter {
       const rawContent = parsedCompletion.choices[0].message.content;
       const json = normalizeMessageContent(rawContent);
       const parsed = parseLlmCategorizationResponse(json);
-      const normalized = normalizeRestaurantExcludesFoodParent(parsed, taxonomy);
+      const normalized = normalizeRestaurantExcludesFoodParent(
+        parsed,
+        taxonomy,
+      );
       logger.info('Categorization request completed', {
         provider: 'openrouter',
         model: this.config.OPENROUTER_MODEL,

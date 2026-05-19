@@ -50,7 +50,8 @@ export class ReceiptCardComponent {
   protected readonly dashboard = inject(DashboardStoreService);
   private readonly dialog = inject(MatDialog);
 
-  @ViewChild('ocrFileInput') private readonly ocrFileInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('ocrFileInput')
+  private readonly ocrFileInput?: ElementRef<HTMLInputElement>;
 
   readonly receiptId = input.required<string>();
   readonly summaryMerchant = input.required<string>();
@@ -144,9 +145,7 @@ export class ReceiptCardComponent {
     c: DashboardReceiptExpenseCategorization,
   ): boolean {
     const pending = this.pendingCategoryRemoval();
-    return (
-      pending?.itemId === row.id && pending?.categoryKey === c.key
-    );
+    return pending?.itemId === row.id && pending?.categoryKey === c.key;
   }
 
   protected isCategoryRemoving(
@@ -154,9 +153,7 @@ export class ReceiptCardComponent {
     c: DashboardReceiptExpenseCategorization,
   ): boolean {
     const removing = this.removingCategory();
-    return (
-      removing?.itemId === row.id && removing?.categoryKey === c.key
-    );
+    return removing?.itemId === row.id && removing?.categoryKey === c.key;
   }
 
   protected isCategoryChipDisabled(
@@ -167,9 +164,7 @@ export class ReceiptCardComponent {
     if (!removing) {
       return false;
     }
-    return (
-      removing.itemId !== row.id || removing.categoryKey !== c.key
-    );
+    return removing.itemId !== row.id || removing.categoryKey !== c.key;
   }
 
   protected onCategoryChipClick(

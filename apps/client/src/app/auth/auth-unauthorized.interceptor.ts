@@ -27,6 +27,6 @@ export const authUnauthorizedInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       return throwError(() => err);
-    })
+    }),
   );
 };

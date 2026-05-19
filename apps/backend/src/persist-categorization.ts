@@ -13,13 +13,19 @@ function roundMoney(value: number): string {
  */
 export async function persistCategorizedReceipt(
   prisma: PrismaClient,
-  params: { receiptId: string; userId: string; categorization: LlmCategorizationResponseDto }
+  params: {
+    receiptId: string;
+    userId: string;
+    categorization: LlmCategorizationResponseDto;
+  },
 ): Promise<void> {
   const { receiptId, userId, categorization } = params;
   const { receipt: header, items } = categorization;
 
   if (items.length === 0) {
-    throw new Error('Cannot persist categorization without at least one line item');
+    throw new Error(
+      'Cannot persist categorization without at least one line item',
+    );
   }
 
   const categoryKeys = new Set<string>();
@@ -32,11 +38,14 @@ export async function persistCategorizedReceipt(
       if (existing === undefined) {
         svTranslationByKey.set(cat.key, trimmed);
       } else if (existing !== trimmed) {
-        logger.warn('Conflicting svTranslation for category key; keeping first', {
-          key: cat.key,
-          first: existing,
-          second: trimmed,
-        });
+        logger.warn(
+          'Conflicting svTranslation for category key; keeping first',
+          {
+            key: cat.key,
+            first: existing,
+            second: trimmed,
+          },
+        );
       }
     }
   }
@@ -84,7 +93,10 @@ export async function persistCategorizedReceipt(
         });
         idByKey.set(key, created.id);
       } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (
+          error instanceof Prisma.PrismaClientKnownRequestError &&
+          error.code === 'P2002'
+        ) {
           const row = await tx.category.findUniqueOrThrow({
             where: { key },
             select: { id: true },
@@ -118,10 +130,12 @@ export async function persistCategorizedReceipt(
           unitPrice: new Prisma.Decimal(roundMoney(row.unit_price)),
           totalPrice: new Prisma.Decimal(roundMoney(row.total_price)),
           categories: {
-            create: [...dedupConfidenceByCategoryId.entries()].map(([categoryId, confidence]) => ({
-              categoryId,
-              confidence: new Prisma.Decimal(confidence.toFixed(4)),
-            })),
+            create: [...dedupConfidenceByCategoryId.entries()].map(
+              ([categoryId, confidence]) => ({
+                categoryId,
+                confidence: new Prisma.Decimal(confidence.toFixed(4)),
+              }),
+            ),
           },
         },
       });

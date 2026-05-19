@@ -21,16 +21,18 @@ export class AuthService {
   }
 
   login(email: string, password: string): Observable<AuthUser> {
-    return this.http.post<LoginResponse>('/api/auth/login', { email, password }).pipe(
-      tap((response) => {
-        localStorage.setItem(ACCESS_TOKEN_KEY, response.accessToken);
-        localStorage.setItem(USER_KEY, JSON.stringify(response.user));
-      }),
-      map((response) => {
-        this.user.set(response.user);
-        return response.user;
-      })
-    );
+    return this.http
+      .post<LoginResponse>('/api/auth/login', { email, password })
+      .pipe(
+        tap((response) => {
+          localStorage.setItem(ACCESS_TOKEN_KEY, response.accessToken);
+          localStorage.setItem(USER_KEY, JSON.stringify(response.user));
+        }),
+        map((response) => {
+          this.user.set(response.user);
+          return response.user;
+        }),
+      );
   }
 
   logout(): void {

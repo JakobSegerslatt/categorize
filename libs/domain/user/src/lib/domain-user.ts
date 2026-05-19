@@ -27,7 +27,7 @@ export function createUser(input: CreateUserInput): User {
 export function toUser(
   authContext: AuthContextDto,
   createdAt: Date = new Date(),
-  updatedAt: Date = new Date()
+  updatedAt: Date = new Date(),
 ): User {
   const parsed = AuthContextSchema.parse(authContext);
   return {

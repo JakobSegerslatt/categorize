@@ -35,7 +35,13 @@ export const receiptCategorizationJsonSchema = {
           description: 'Optional location or branch name.',
         },
       },
-      required: ['merchant_name', 'purchase_date', 'currency', 'total_amount', 'location'],
+      required: [
+        'merchant_name',
+        'purchase_date',
+        'currency',
+        'total_amount',
+        'location',
+      ],
     },
     items: {
       type: 'array',
@@ -44,7 +50,10 @@ export const receiptCategorizationJsonSchema = {
         type: 'object',
         additionalProperties: false,
         properties: {
-          name: { type: 'string', description: 'Item description or product name.' },
+          name: {
+            type: 'string',
+            description: 'Item description or product name.',
+          },
           quantity: {
             type: 'number',
             exclusiveMinimum: 0,
@@ -63,7 +72,8 @@ export const receiptCategorizationJsonSchema = {
           categories: {
             type: 'array',
             minItems: 2,
-            description: 'At least two categories per item with confidence 0–1.',
+            description:
+              'At least two categories per item with confidence 0–1.',
             items: {
               type: 'object',
               additionalProperties: false,
@@ -75,7 +85,8 @@ export const receiptCategorizationJsonSchema = {
                 },
                 svTranslation: {
                   type: 'string',
-                  description: 'Swedish display label for this category key (required for every assignment).',
+                  description:
+                    'Swedish display label for this category key (required for every assignment).',
                 },
                 confidence: {
                   type: 'number',
@@ -88,7 +99,13 @@ export const receiptCategorizationJsonSchema = {
             },
           },
         },
-        required: ['name', 'quantity', 'unit_price', 'total_price', 'categories'],
+        required: [
+          'name',
+          'quantity',
+          'unit_price',
+          'total_price',
+          'categories',
+        ],
       },
     },
   },

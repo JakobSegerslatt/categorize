@@ -118,4 +118,3 @@ Deployment checklist:
   - p95 client OCR latency above UX threshold.
   - frequent client memory/performance issues on large images.
   - need centralized retries/queueing and deterministic OCR output.
-

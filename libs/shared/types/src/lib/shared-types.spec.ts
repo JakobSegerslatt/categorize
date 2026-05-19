@@ -40,7 +40,7 @@ describe('shared-types schemas', () => {
             categories: [{ key: 'food', confidence: 1.5 }],
           },
         ],
-      })
+      }),
     ).toThrow();
   });
 
@@ -63,7 +63,7 @@ describe('shared-types schemas', () => {
         purchaseDate: '2026-05-06',
         currency: 'EUR',
         totalAmount: 149,
-      })
+      }),
     ).toThrow();
   });
 
@@ -92,6 +92,8 @@ describe('shared-types schemas', () => {
     expect(parsed.receipt.currency).toBe('SEK');
     expect(parsed.items[0]?.categories).toHaveLength(2);
     expect(parsed.items[0]?.categories[0]?.svTranslation).toBe('Mat');
-    expect(() => parseLlmCategorizationResponse({ receipt: {}, items: 'invalid' })).toThrow();
+    expect(() =>
+      parseLlmCategorizationResponse({ receipt: {}, items: 'invalid' }),
+    ).toThrow();
   });
 });

@@ -65,7 +65,11 @@ describe('OpenRouterCategorizationAdapter', () => {
                     unit_price: 20,
                     total_price: 20,
                     categories: [
-                      { key: 'dairy', svTranslation: 'Mejeri', confidence: 0.99 },
+                      {
+                        key: 'dairy',
+                        svTranslation: 'Mejeri',
+                        confidence: 0.99,
+                      },
                       { key: 'food', svTranslation: 'Mat', confidence: 0.9 },
                     ],
                   },
@@ -77,7 +81,10 @@ describe('OpenRouterCategorizationAdapter', () => {
       },
     });
 
-    const result = await adapter.categorizeFromOcrText('ICA receipt text', sampleTaxonomy);
+    const result = await adapter.categorizeFromOcrText(
+      'ICA receipt text',
+      sampleTaxonomy,
+    );
 
     expect(result.receipt.currency).toBe('SEK');
     expect(result.items[0]?.categories[0]?.svTranslation).toBe('Mejeri');
@@ -86,7 +93,8 @@ describe('OpenRouterCategorizationAdapter', () => {
     const body = mockedAxios.post.mock.calls[0]?.[1] as {
       messages: Array<{ role: string; content: string }>;
     };
-    const systemContent = body.messages.find((m) => m.role === 'system')?.content ?? '';
+    const systemContent =
+      body.messages.find((m) => m.role === 'system')?.content ?? '';
     expect(systemContent).toContain('food: Mat');
     expect(systemContent).toContain('dairy: Mejeri');
     expect(systemContent).toContain('at least two categories');
@@ -135,7 +143,11 @@ describe('normalizeRestaurantExcludesFoodParent', () => {
             unit_price: 189,
             total_price: 189,
             categories: [
-              { key: 'restaurant', svTranslation: 'Restaurang', confidence: 0.95 },
+              {
+                key: 'restaurant',
+                svTranslation: 'Restaurang',
+                confidence: 0.95,
+              },
               { key: 'food', svTranslation: 'Mat', confidence: 0.8 },
             ],
           },
@@ -144,7 +156,8 @@ describe('normalizeRestaurantExcludesFoodParent', () => {
       taxonomyWithRestaurant,
     );
 
-    const keys = parsed.items[0]?.categories.map((c) => c.key.toLowerCase()) ?? [];
+    const keys =
+      parsed.items[0]?.categories.map((c) => c.key.toLowerCase()) ?? [];
     expect(keys).not.toContain('food');
     expect(keys.length).toBeGreaterThanOrEqual(2);
   });
@@ -174,7 +187,8 @@ describe('normalizeRestaurantExcludesFoodParent', () => {
       taxonomyWithRestaurant,
     );
 
-    const keys = parsed.items[0]?.categories.map((c) => c.key.toLowerCase()) ?? [];
+    const keys =
+      parsed.items[0]?.categories.map((c) => c.key.toLowerCase()) ?? [];
     expect(keys).toContain('food');
     expect(keys).toContain('dairy');
   });

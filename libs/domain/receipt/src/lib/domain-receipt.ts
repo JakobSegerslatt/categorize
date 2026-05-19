@@ -1,4 +1,8 @@
-import { ReceiptDto, ReceiptSchema, type ReceiptLifecycleStatus } from 'shared-types';
+import {
+  ReceiptDto,
+  ReceiptSchema,
+  type ReceiptLifecycleStatus,
+} from 'shared-types';
 
 export interface Receipt extends ReceiptDto {
   readonly createdAt: Date;

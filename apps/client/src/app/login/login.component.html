@@ -33,7 +33,9 @@
             formControlName="password"
             autocomplete="current-password"
           />
-          @if (form.controls.password.invalid && form.controls.password.touched) {
+          @if (
+            form.controls.password.invalid && form.controls.password.touched
+          ) {
             <mat-error>Lösenord krävs (minst 6 tecken).</mat-error>
           }
         </mat-form-field>

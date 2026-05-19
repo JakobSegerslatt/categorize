@@ -79,8 +79,8 @@ import { Component } from '@angular/core';
       }
       100% {
         opacity: 0;
-        transform: translate(-50%, -50%) scale(1)
-          rotate(calc(var(--i) * 45deg)) translateY(calc(var(--distance) * -1));
+        transform: translate(-50%, -50%) scale(1) rotate(calc(var(--i) * 45deg))
+          translateY(calc(var(--distance) * -1));
       }
     }
   `,

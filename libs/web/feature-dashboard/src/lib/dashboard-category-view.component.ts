@@ -1,17 +1,6 @@
 import { CommonModule } from '@angular/common';
-import {
-  animate,
-  style,
-  transition,
-  trigger,
-} from '@angular/animations';
-import {
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+import { animate, style, transition, trigger } from '@angular/animations';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 
@@ -23,10 +12,7 @@ import {
   type DashboardCategoryRow,
 } from 'web-data-access';
 
-import {
-  categoryMaterialIcon,
-  categoryToneIndex,
-} from './category-icon.util';
+import { categoryMaterialIcon, categoryToneIndex } from './category-icon.util';
 
 @Component({
   selector: 'app-dashboard-category-view',
@@ -55,7 +41,9 @@ import {
 export class DashboardCategoryViewComponent {
   private readonly dashboard = inject(DashboardStoreService);
 
-  private readonly drillPath = signal<readonly DashboardCategoryDrillCrumb[]>([]);
+  private readonly drillPath = signal<readonly DashboardCategoryDrillCrumb[]>(
+    [],
+  );
 
   protected readonly stack = this.dashboard.categoryStackChart;
 

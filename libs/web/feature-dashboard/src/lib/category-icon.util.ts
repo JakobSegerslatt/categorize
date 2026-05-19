@@ -23,7 +23,7 @@ const CATEGORY_ICON_BY_KEY: Record<string, string> = {
   alcohol: 'liquor',
   beer: 'sports_bar',
   restaurant: 'restaurant_menu',
-  '__other_parents__': 'folder_open',
+  __other_parents__: 'folder_open',
 };
 
 const FALLBACK_ICONS = [
@@ -46,7 +46,9 @@ function fallbackCategoryIcon(key: string): string {
   for (let i = 0; i < key.length; i++) {
     h = (Math.imul(31, h) + key.charCodeAt(i)) | 0;
   }
-  const index = ((h % FALLBACK_ICONS.length) + FALLBACK_ICONS.length) % FALLBACK_ICONS.length;
+  const index =
+    ((h % FALLBACK_ICONS.length) + FALLBACK_ICONS.length) %
+    FALLBACK_ICONS.length;
   return FALLBACK_ICONS[index];
 }
 

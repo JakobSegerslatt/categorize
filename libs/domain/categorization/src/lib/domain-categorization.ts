@@ -1,4 +1,9 @@
-import { CategoryDto, CategorySchema, CategorizationDto, CategorizationSchema } from 'shared-types';
+import {
+  CategoryDto,
+  CategorySchema,
+  CategorizationDto,
+  CategorizationSchema,
+} from 'shared-types';
 
 export interface Category extends CategoryDto {
   readonly createdAt: Date;
@@ -19,6 +24,8 @@ export function createCategory(input: CategoryDto): Category {
   };
 }
 
-export function createExpenseCategorization(input: CategorizationDto): ExpenseCategorization {
+export function createExpenseCategorization(
+  input: CategorizationDto,
+): ExpenseCategorization {
   return CategorizationSchema.parse(input);
 }

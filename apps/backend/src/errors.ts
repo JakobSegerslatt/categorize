@@ -12,7 +12,7 @@ export function errorHandler(
   err: unknown,
   req: Request,
   res: Response,
-  _next: NextFunction
+  _next: NextFunction,
 ): void {
   void _next;
   const message = err instanceof Error ? err.message : 'Internal server error';

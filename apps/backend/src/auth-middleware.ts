@@ -9,7 +9,11 @@ export type AuthenticatedRequest = Request & {
 };
 
 export function requireAuth(config: AppConfig) {
-  return async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
+  return async function authMiddleware(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
     try {
       const header = req.headers.authorization;
       if (!header || !header.startsWith('Bearer ')) {

@@ -14,7 +14,10 @@ function getJwtKey(secret: string): Uint8Array {
   return createSecretKey(Buffer.from(secret, 'utf-8')).export() as Uint8Array;
 }
 
-export async function signAccessToken(user: AuthUser, config: AppConfig): Promise<string> {
+export async function signAccessToken(
+  user: AuthUser,
+  config: AppConfig,
+): Promise<string> {
   return new SignJWT({
     email: user.email,
     roles: user.roles,
@@ -28,11 +31,18 @@ export async function signAccessToken(user: AuthUser, config: AppConfig): Promis
     .sign(getJwtKey(config.AUTH_JWT_SECRET));
 }
 
-export async function verifyAccessToken(token: string, config: AppConfig): Promise<AuthUser> {
-  const { payload } = await jwtVerify(token, getJwtKey(config.AUTH_JWT_SECRET), {
-    issuer: config.AUTH_TOKEN_ISSUER,
-    audience: config.AUTH_TOKEN_AUDIENCE,
-  });
+export async function verifyAccessToken(
+  token: string,
+  config: AppConfig,
+): Promise<AuthUser> {
+  const { payload } = await jwtVerify(
+    token,
+    getJwtKey(config.AUTH_JWT_SECRET),
+    {
+      issuer: config.AUTH_TOKEN_ISSUER,
+      audience: config.AUTH_TOKEN_AUDIENCE,
+    },
+  );
 
   return toAuthUser(payload);
 }
@@ -41,6 +51,8 @@ function toAuthUser(payload: JWTPayload): AuthUser {
   return {
     userId: payload.sub ?? '',
     email: typeof payload.email === 'string' ? payload.email : '',
-    roles: Array.isArray(payload.roles) ? payload.roles.filter((item): item is string => typeof item === 'string') : [],
+    roles: Array.isArray(payload.roles)
+      ? payload.roles.filter((item): item is string => typeof item === 'string')
+      : [],
   };
 }

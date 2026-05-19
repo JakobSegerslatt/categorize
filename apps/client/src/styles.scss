@@ -28,8 +28,18 @@ body {
   color: var(--mat-sys-on-surface);
   background: linear-gradient(
     155deg,
-    color-mix(in srgb, var(--mat-sys-primary) 12%, var(--mat-sys-surface-container-low)) 0%,
-    color-mix(in srgb, var(--mat-sys-tertiary) 8%, var(--mat-sys-surface-container-low)) 42%,
+    color-mix(
+        in srgb,
+        var(--mat-sys-primary) 12%,
+        var(--mat-sys-surface-container-low)
+      )
+      0%,
+    color-mix(
+        in srgb,
+        var(--mat-sys-tertiary) 8%,
+        var(--mat-sys-surface-container-low)
+      )
+      42%,
     var(--mat-sys-surface-container-low) 72%
   );
   background-attachment: fixed;
