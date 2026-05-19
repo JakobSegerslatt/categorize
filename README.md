@@ -90,6 +90,77 @@ Runs formatting check and **affected** lint, test, and build (same as CI). Use `
 
 Locally, `nx affected` compares to your default branch (e.g. `origin/main`). Set `NX_BASE` and `NX_HEAD` to match CI, or run `npx nx-set-shas` after installing the [nx-set-shas](https://github.com/nrwl/nx-set-shas) action locally.
 
+## Deploy on Railway
+
+This repo ships Dockerfiles for **two services** plus **Postgres**. The web service serves the Angular app and proxies `/api` and `/health` to the API over Railway private networking (same origin in the browser).
+
+Config files: [`deploy/railway/railway.api.json`](deploy/railway/railway.api.json), [`deploy/railway/railway.web.json`](deploy/railway/railway.web.json).
+
+### 1. Create the Railway project
+
+1. [railway.app](https://railway.app) → **New project** → **Deploy from GitHub repo** (this repository).
+2. Add **PostgreSQL** (plugin). Copy its `DATABASE_URL` (or reference it from services).
+
+### 2. API service (`categorize-api`)
+
+1. **New service** → same repo → name it `categorize-api`.
+2. **Settings → Config file path:** `deploy/railway/railway.api.json`  
+   (or set variable `RAILWAY_DOCKERFILE_PATH=deploy/railway/Dockerfile.api`).
+3. **Watch paths** (optional): `apps/backend/**`, `libs/**`, `prisma/**`, `deploy/railway/Dockerfile.api`
+4. **Variables** (required):
+
+| Variable | Notes |
+|----------|--------|
+| `DATABASE_URL` | Reference from Postgres service |
+| `AUTH_JWT_SECRET` | Long random string (≥ 16 chars) |
+| `AUTH_TOKEN_ISSUER` | e.g. `categorize-api` |
+| `AUTH_TOKEN_AUDIENCE` | e.g. `categorize-client` |
+| `AUTH_DEMO_EMAIL` / `AUTH_DEMO_PASSWORD` | Demo login (disable or change in prod) |
+| `OPENROUTER_API_KEY` | Optional; needed for server categorization |
+| `OPENROUTER_MODEL` | Optional |
+
+Migrations run on each deploy via `deploy/railway/start-api.sh` (`prisma migrate deploy`).
+
+5. **Networking:** you can leave this service **without a public URL** if only the web service talks to it.
+
+### 3. Web service (`categorize-web`)
+
+1. **New service** → same repo → name it `categorize-web`.
+2. **Config file path:** `deploy/railway/railway.web.json`
+3. **Watch paths** (optional): `apps/client/**`, `libs/web/**`, `deploy/railway/Dockerfile.web`
+4. **Variables:**
+
+| Variable | Value |
+|----------|--------|
+| `API_UPSTREAM` | `http://${{categorize-api.RAILWAY_PRIVATE_DOMAIN}}:${{categorize-api.PORT}}` |
+
+Replace `categorize-api` with your API service name if different.
+
+5. **Networking → Generate domain** for this service. This is the URL users open.
+
+### 4. Seed (once)
+
+From the API service shell (Railway → service → **Shell**):
+
+```bash
+npm run db:seed
+```
+
+Or locally against production `DATABASE_URL` (careful).
+
+### 5. Smoke test
+
+- `GET https://<your-web-domain>/health`
+- Open the app, log in with demo credentials, load the dashboard.
+
+### Local Docker smoke test (optional)
+
+```bash
+docker build -f deploy/railway/Dockerfile.api -t categorize-api .
+docker build -f deploy/railway/Dockerfile.web -t categorize-web .
+docker run --rm -p 8080:8080 -e API_UPSTREAM=http://host.docker.internal:3333 categorize-web
+```
+
 ## Production environment notes
 
 Set these environment variables in production:
