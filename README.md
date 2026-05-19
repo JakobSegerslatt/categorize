@@ -83,10 +83,12 @@ curl http://localhost:3333/health
 ## CI-friendly commands
 
 ```bash
-npm run lint
-npm run build
-npm run test
+npm run verify
 ```
+
+Runs formatting check and **affected** lint, test, and build (same as CI). Use `npm run lint`, `npm run test`, or `npm run build` for a single task; use `*:all` variants (e.g. `build:all`) to run against `client` and `backend` regardless of changes.
+
+Locally, `nx affected` compares to your default branch (e.g. `origin/main`). Set `NX_BASE` and `NX_HEAD` to match CI, or run `npx nx-set-shas` after installing the [nx-set-shas](https://github.com/nrwl/nx-set-shas) action locally.
 
 ## Production environment notes
 
